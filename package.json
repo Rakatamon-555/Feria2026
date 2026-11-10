@@ -1,0 +1,24 @@
+{
+  "name": "pixel-arcade",
+  "version": "1.0.0",
+  "description": "PIXEL ARCADE - Plataforma retro de videojuegos 8 bits: Fruit Slash y Space Nose. Ranking arcade compartido para la Feria de Informática.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "start:https": "node server.js --https"
+  },
+  "keywords": [
+    "arcade",
+    "retro",
+    "pixel-art",
+    "feria",
+    "videojuegos"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.2",
+    "express": "^5.1.0",
+    "selfsigned": "^5.5.0"
+  }
+}

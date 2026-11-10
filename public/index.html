@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="PIXEL ARCADE — Máquina recreativa retro de los 80 y 90. Jugá Fruit Slash y Space Nose, acumulá puntos y competí en el ranking general de la Feria de Informática." />
+  <meta name="theme-color" content="#05051a" />
+  <title>PIXEL ARCADE — Máquina Arcade Retro | Feria de Informática</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2305051a'/%3E%3Crect x='2' y='2' width='12' height='12' fill='%23ff2bd6'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%2305f1ff'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%2305051a'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20" />
+</head>
+<body>
+
+  <!-- Fondo animado de estrellas -->
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <!-- Scanlines + viñeta CRT -->
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <!-- ══════════════════ PANTALLA: REGISTRO ══════════════════ -->
+  <section id="screen-register" class="screen screen-register" aria-label="Registro de jugador">
+    <div class="cabinet-register">
+      <div class="marquee marquee-register">
+        <span class="marquee-text">PIXEL ARCADE</span>
+      </div>
+
+      <div class="register-panel">
+        <p class="register-kicker">FERIA DE INFORMÁTICA 2026</p>
+        <h1 class="register-title">PIXEL<br />ARCADE</h1>
+        <p class="register-sub">INSERT COIN · REGISTRÁ TU JUGADOR</p>
+
+        <form id="register-form" class="register-form" autocomplete="off" novalidate>
+          <label class="field">
+            <span class="field-label">NOMBRE COMPLETO</span>
+            <input id="input-nombre" name="nombre" type="text" maxlength="60"
+                   placeholder="Ej: Micaela Fernández" required autocomplete="name" />
+          </label>
+
+          <p id="register-error" class="register-error" role="alert" hidden></p>
+
+          <button id="btn-comenzar" type="submit" class="btn btn-primary btn-huge">
+            COMENZAR
+          </button>
+        </form>
+
+        <p class="register-note">Tus partidas y tu puntaje quedan asociados a tu <strong>nombre completo</strong>.<br />El ranking es general para todos los estudiantes.</p>
+      </div>
+
+      <div class="cabinet-lights" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ PANTALLA: HOME / MÁQUINA ARCADE ══════════════════ -->
+  <section id="screen-home" class="screen screen-home hidden" aria-label="PIXEL ARCADE — inicio">
+
+    <!-- Barra superior -->
+    <header class="topbar">
+      <a class="topbar-logo" href="#inicio" aria-label="PIXEL ARCADE — inicio">
+        <span class="logo-block" aria-hidden="true"></span>
+        PIXEL<span class="logo-alt">ARCADE</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Secciones">
+        <a href="#juegos">JUEGOS</a>
+        <a href="#ranking">RANKING</a>
+        <a href="#records">RÉCORDS</a>
+      </nav>
+      <div class="topbar-actions">
+        <button id="btn-sound" class="icon-btn" type="button" aria-pressed="true" aria-label="Activar o silenciar música y sonido">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1c2.9.9 5 3.6 5 6.7s-2.1 5.8-5 6.7v2.1c4-1 7-4.6 7-8.8s-3-7.8-7-8.8z"/></svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.6 3l2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z"/></svg>
+        </button>
+        <div class="player-chip" title="Jugador actual">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg>
+          <span class="player-chip-text"><strong id="chip-nombre">—</strong><em id="chip-curso">—</em></span>
+          <button id="btn-cambiar-jugador" class="chip-exit" type="button" title="Salir y registrar otro jugador" aria-label="Cambiar de jugador">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M16 13v-2H7V8l-5 4 5 4v-3h9zm3-9H9a2 2 0 0 0-2 2v3h2V6h10v12H9v-3H7v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Cinta marquee -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-inner" id="ticker-inner">INSERT COIN ★ PIXEL ARCADE ★ FRUIT SLASH ★ SPACE NOSE ★ MEJOR PUNTAJE GANA ★ FERIA DE INFORMÁTICA 2026 ★ INSERT COIN ★ PIXEL ARCADE ★ FRUIT SLASH ★ SPACE NOSE ★ MEJOR PUNTAJE GANA ★ FERIA DE INFORMÁTICA 2026 ★&nbsp;</div>
+    </div>
+
+    <main>
+      <!-- ── HERO ── -->
+      <section class="hero" id="inicio">
+        <div class="hero-copy">
+          <p class="hero-kicker"><span class="blink-dot"></span>MÁQUINA RECREATIVA · 1984–1999</p>
+          <h2 class="hero-title" aria-label="PIXEL ARCADE">
+            <span class="hero-line hero-line-1">PIXEL</span>
+            <span class="hero-line hero-line-2">ARCADE</span>
+          </h2>
+          <p class="hero-tagline">Dos juegos originales, puntajes infinitos y una sola pantalla: <strong>la gloria del salón arcade</strong>. Registrá tu nombre, meté la moneda y convertite en la leyenda de la feria.</p>
+          <div class="hero-cta">
+            <a href="#juegos" class="btn btn-primary">JUGAR AHORA</a>
+            <a href="#ranking" class="btn btn-ghost">VER RANKING</a>
+          </div>
+          <dl class="hero-stats">
+            <div><dt id="stat-players">0</dt><dd>JUGADORES</dd></div>
+            <div><dt id="stat-games">0</dt><dd>PARTIDAS</dd></div>
+            <div><dt id="stat-points">0</dt><dd>PUNTOS</dd></div>
+          </dl>
+        </div>
+
+        <!-- Gabinete arcade ilustrado en SVG -->
+        <div class="hero-cabinet" aria-hidden="true">
+          <svg class="cabinet-svg" viewBox="0 0 320 520" role="img" aria-label="Máquina arcade PIXEL ARCADE">
+            <!-- halo -->
+            <ellipse cx="160" cy="500" rx="130" ry="14" fill="#ff2bd6" opacity="0.25"/>
+            <!-- cuerpo -->
+            <path class="cab-body" d="M60 120 L84 30 H236 L260 120 L260 470 H60 Z" fill="#1a1a40" stroke="#ff2bd6" stroke-width="4"/>
+            <!-- marquesina -->
+            <path d="M84 30 H236 L248 84 H72 Z" fill="#ffe600" stroke="#05051a" stroke-width="4"/>
+            <text x="160" y="58" text-anchor="middle" class="cab-marquee-text" fill="#05051a">PIXEL</text>
+            <text x="160" y="76" text-anchor="middle" class="cab-marquee-text cab-marquee-small" fill="#d4009a">ARCADE</text>
+            <!-- pantalla -->
+            <rect x="84" y="100" width="152" height="120" fill="#05051a" stroke="#05f1ff" stroke-width="4"/>
+            <g class="cab-screen-game">
+              <!-- sol synthwave -->
+              <circle cx="160" cy="150" r="26" fill="#ff9f1c"/>
+              <rect x="134" y="150" width="52" height="6" fill="#05051a"/>
+              <rect x="134" y="161" width="52" height="4" fill="#05051a"/>
+              <rect x="134" y="170" width="52" height="3" fill="#05051a"/>
+              <!-- horizonte -->
+              <path d="M84 190 L124 158 L160 190 L196 164 L236 190 Z" fill="#b537f5" opacity="0.9"/>
+              <!-- grilla -->
+              <path d="M84 214 H236 M96 202 H224 M112 192 H208" stroke="#05f1ff" stroke-width="2" opacity="0.8"/>
+            </g>
+            <!-- ranura moneda -->
+            <rect x="140" y="238" width="40" height="26" fill="#0d0d2b" stroke="#ffe600" stroke-width="3"/>
+            <rect x="156" y="244" width="8" height="14" fill="#ffe600"/>
+            <!-- panel de control -->
+            <path d="M60 284 H260 L276 340 H44 Z" fill="#232354" stroke="#05f1ff" stroke-width="4"/>
+            <!-- joystick -->
+            <rect x="92" y="300" width="10" height="18" fill="#05051a"/>
+            <circle class="cab-joystick" cx="97" cy="296" r="12" fill="#ff2bd6" stroke="#05051a" stroke-width="3"/>
+            <!-- botones -->
+            <circle cx="168" cy="312" r="9" fill="#ff3131" stroke="#05051a" stroke-width="3"/>
+            <circle cx="200" cy="312" r="9" fill="#39ff14" stroke="#05051a" stroke-width="3"/>
+            <circle cx="232" cy="312" r="9" fill="#05f1ff" stroke="#05051a" stroke-width="3"/>
+            <!-- zócalo -->
+            <rect x="44" y="340" width="232" height="26" fill="#12123a" stroke="#ff2bd6" stroke-width="3"/>
+            <text x="160" y="357" text-anchor="middle" class="cab-coin-text" fill="#ffe600">1 COIN = 1 PLAY</text>
+            <!-- base -->
+            <path d="M60 366 H260 L260 470 H60 Z" fill="#160f33" stroke="#b537f5" stroke-width="4"/>
+            <text x="160" y="425" text-anchor="middle" class="cab-side-text" fill="#b537f5">★ EST. 2026 ★</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- ── JUEGOS ── -->
+      <section class="games" id="juegos" aria-label="Elegí tu juego">
+        <h2 class="section-title"><span class="section-title-deco">◄</span> ELEGÍ TU JUEGO <span class="section-title-deco">►</span></h2>
+        <p class="camera-notice">FRUIT SLASH Y SPACE NOSE SE CONTROLAN CON LA CÁMARA WEB · ANIMAL CROSSING SE CONTROLA CON EL MICRÓFONO · PERMITO + CALIBRACIÓN OBLIGATORIA</p>
+
+        <div class="game-cards">
+          <!-- FRUIT SLASH -->
+          <article class="game-card game-card-fruit">
+            <div class="card-screen" aria-hidden="true">
+              <svg viewBox="0 0 200 120" class="pixel-svg" shape-rendering="crispEdges">
+                <rect width="200" height="120" fill="#120826"/>
+                <!-- frutas reales del juego (pack "Fruits Asset") -->
+                <g class="fruit-bob fruit-bob-1">
+                  <image href="assets/fruit-slash/fruit-cherry.png" x="22" y="28" width="60" height="60" style="image-rendering: pixelated;" />
+                </g>
+                <!-- manzana -->
+                <g class="fruit-bob fruit-bob-2">
+                  <image href="assets/fruit-slash/fruit-apple.png" x="102" y="28" width="58" height="58" style="image-rendering: pixelated;" />
+                </g>
+                <!-- bomba real del juego (pack "Lit Bomb", variante fire) -->
+                <g class="fruit-bob fruit-bob-3">
+                  <image href="assets/fruit-slash/bomb-frame-1.png" x="138" y="56" width="56" height="56" style="image-rendering: pixelated;" />
+                </g>
+                <rect x="0" y="114" width="200" height="6" fill="#ff2bd6" opacity="0.6"/>
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">FRUIT SLASH</h3>
+              <p class="card-tagline">Las frutas vuelan por el aire… ¡cortalas con tu DEDO ÍNDICE frente a la cámara antes de que caigan! Pero ojo con las bombas.</p>
+              <ul class="card-meta">
+                <li><span>MODO</span>Arcade 75 segundos</li>
+                <li><span>CONTROLES</span>Dedo índice vía cámara web</li>
+                <li><span>PELIGRO</span>Bombas: -1 vida</li>
+              </ul>
+              <div class="card-best">MEJOR MARCA: <strong id="card-best-fruit">—</strong></div>
+              <button class="btn btn-insert btn-fruit" type="button" data-play="fruit-slash">JUGAR</button>
+            </div>
+          </article>
+
+          <!-- SPACE NOSE -->
+          <article class="game-card game-card-space">
+            <div class="card-screen" aria-hidden="true">
+              <svg viewBox="0 0 200 120" class="pixel-svg" shape-rendering="crispEdges">
+                <rect width="200" height="120" fill="#05051a"/>
+                <rect x="18" y="10" width="3" height="3" fill="#ffffff"/><rect x="72" y="6" width="2" height="2" fill="#ffffff"/><rect x="128" y="16" width="3" height="3" fill="#ffffff"/><rect x="172" y="6" width="2" height="2" fill="#ffffff"/><rect x="98" y="28" width="2" height="2" fill="#ffffff"/><rect x="8" y="56" width="2" height="2" fill="#ffffff"/><rect x="190" y="44" width="3" height="3" fill="#ffffff"/><rect x="44" y="38" width="2" height="2" fill="#ffffff"/><rect x="152" y="52" width="2" height="2" fill="#ffffff"/><rect x="94" y="96" width="2" height="2" fill="#ffffff"/>
+                <!-- invasores reales del juego (pack 32x32), más grandes -->
+                <g class="invader-march">
+                  <image href="assets/space-nose/invaders/invader-tower-white-0.png" x="14" y="4" width="76" height="76" style="image-rendering: pixelated;" />
+                </g>
+                <g class="invader-march invader-march-2">
+                  <image href="assets/space-nose/invaders/invader-dart-orange-0.png" x="108" y="12" width="72" height="72" style="image-rendering: pixelated;" />
+                </g>
+                <!-- nave jugadora (asset real del juego: pack Void MainShip de Foozle, CC0) -->
+                <g class="ship-hover">
+                  <image href="assets/space-nose/hull-full.png" x="60" y="38" width="80" height="80" style="image-rendering: pixelated;" />
+                </g>
+                <rect x="0" y="0" width="200" height="4" fill="#b537f5" opacity="0.7"/>
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">SPACE NOSE</h3>
+              <p class="card-tagline">La invasión llegó a la galaxia. Pilotá la última nave con tu NARIZ y destruí las oleadas de invasores antes de que toquen tu planeta.</p>
+              <ul class="card-meta">
+                <li><span>MODO</span>Oleadas infinitas</li>
+                <li><span>CONTROLES</span>Nariz vía cámara · disparo automático</li>
+                <li><span>PELIGRO</span>Los invasores descienden</li>
+              </ul>
+              <div class="card-best">MEJOR MARCA: <strong id="card-best-space">—</strong></div>
+              <button class="btn btn-insert btn-space" type="button" data-play="space-nose">JUGAR</button>
+            </div>
+          </article>
+
+          <!-- ANIMAL CROSSING -->
+          <article class="game-card game-card-ac">
+            <div class="card-screen" aria-hidden="true">
+              <svg viewBox="0 0 200 120" class="pixel-svg" shape-rendering="crispEdges">
+                <rect width="200" height="120" fill="#7fd7ff"/>
+                <rect x="10" y="14" width="34" height="10" fill="#ffffff"/><rect x="20" y="8" width="16" height="8" fill="#ffffff"/>
+                <rect x="0" y="40" width="200" height="34" fill="#3a3a44"/>
+                <rect x="0" y="72" width="200" height="10" fill="#349a31"/>
+                <rect x="10" y="54" width="26" height="4" fill="#ffe600"/><rect x="54" y="54" width="26" height="4" fill="#ffe600"/><rect x="98" y="54" width="26" height="4" fill="#ffe600"/><rect x="142" y="54" width="26" height="4" fill="#ffe600"/>
+                <!-- auto -->
+                <g class="car-move">
+                  <rect x="118" y="44" width="44" height="20" fill="#05f1ff"/>
+                  <rect x="124" y="48" width="12" height="8" fill="#cfefff"/>
+                  <rect x="140" y="48" width="12" height="8" fill="#cfefff"/>
+                  <rect x="122" y="62" width="10" height="6" fill="#10101a"/>
+                  <rect x="148" y="62" width="10" height="6" fill="#10101a"/>
+                </g>
+                <!-- gallina -->
+                <g class="ac-hop">
+                  <rect x="28" y="88" width="14" height="16" fill="#f7f4ea"/>
+                  <rect x="30" y="82" width="10" height="8" fill="#f7f4ea"/>
+                  <rect x="31" y="78" width="8" height="4" fill="#ff3131"/>
+                  <rect x="40" y="85" width="6" height="3" fill="#ff9f1c"/>
+                  <rect x="30" y="104" width="4" height="5" fill="#ff9f1c"/>
+                  <rect x="38" y="104" width="4" height="5" fill="#ff9f1c"/>
+                </g>
+                <rect x="0" y="112" width="200" height="8" fill="#2f8f2c"/>
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">ANIMAL CROSSING</h3>
+              <p class="card-tagline">¡CRUZA LA AUTOPISTA! Saltás un casillero por cada sonido de animal que hacés con la voz: pio pio, muuu, oink oink…</p>
+              <ul class="card-meta">
+                <li><span>MODO</span>Autopista infinita</li>
+                <li><span>CONTROLES</span>Tu voz (micrófono)</li>
+                <li><span>PELIGRO</span>Los vehículos no frenan</li>
+              </ul>
+              <div class="card-best">MEJOR MARCA: <strong id="card-best-ac">—</strong></div>
+              <button class="btn btn-insert btn-ac" type="button" data-play="animal-crossing">JUGAR</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ── RANKING ── -->
+      <section class="ranking" id="ranking" aria-label="Ranking arcade">
+        <div class="section-head">
+          <h2 class="section-title"><span class="section-title-deco">◄</span> RANKING ARCADE <span class="section-title-deco">►</span></h2>
+          <div class="section-head-actions">
+            <button id="btn-refresh-ranking" class="icon-btn" type="button" title="Actualizar ranking" aria-label="Actualizar ranking">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M17.6 6.4A9 9 0 1 0 21 12h-2.2a6.8 6.8 0 1 1-2-4.8L13 11h8V3z"/></svg>
+            </button>
+            <a id="btn-export-csv" class="icon-btn" href="/api/export.csv" download title="Exportar partidas (CSV)" aria-label="Exportar partidas en CSV">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M11 3h2v10l3.5-3.5L18 11l-6 6-6-6 1.5-1.5L11 13V3zM5 19h14v2H5z"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="ranking-tabs" role="tablist" aria-label="Filtrar ranking">
+          <button class="ranking-tab is-active" role="tab" aria-selected="true" data-tab="general" type="button">GENERAL</button>
+          <button class="ranking-tab" role="tab" aria-selected="false" data-tab="fruit-slash" type="button">FRUIT SLASH</button>
+          <button class="ranking-tab" role="tab" aria-selected="false" data-tab="space-nose" type="button">SPACE NOSE</button>
+          <button class="ranking-tab" role="tab" aria-selected="false" data-tab="animal-crossing" type="button">ANIMAL CROSSING</button>
+        </div>
+
+        <div id="ranking-podium" class="podium" aria-label="Primeros puestos"></div>
+        <ol id="ranking-list" class="ranking-list"></ol>
+        <p id="ranking-empty" class="ranking-empty" hidden>AÚN NO HAY PUNTAJES — <span class="blink">SÉ EL PRIMERO</span></p>
+      </section>
+
+      <!-- ── RÉCORDS ── -->
+      <section class="records" id="records" aria-label="Salón de la fama">
+        <h2 class="section-title"><span class="section-title-deco">◄</span> SALÓN DE LA FAMA <span class="section-title-deco">►</span></h2>
+
+        <div class="record-grid">
+          <article class="record-card record-fruit">
+            <svg class="record-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 8 6h3v7H5l3 3 4-4-4-4H2V5h7V2z" transform="rotate(45 12 12)"/></svg>
+            <p class="record-label">REY DE LA FRUTA</p>
+            <p class="record-name" id="rec-fruit-name">—</p>
+            <p class="record-course" id="rec-fruit-course">—</p>
+            <p class="record-score"><span id="rec-fruit-score">0</span><small> PTS</small></p>
+          </article>
+
+          <article class="record-card record-space">
+            <svg class="record-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1 8 9H2l4 4-2 9 8-5 8 5-2-9 4-4h-6L12 1z"/></svg>
+            <p class="record-label">PILOTO ESTELAR</p>
+            <p class="record-name" id="rec-space-name">—</p>
+            <p class="record-course" id="rec-space-course">—</p>
+            <p class="record-score"><span id="rec-space-score">0</span><small> PTS</small></p>
+          </article>
+
+          <article class="record-card record-general">
+            <svg class="record-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3h14v2h3v4a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 19.92V22h4v2H7v-2h4v-2.08A6 6 0 0 1 7.42 14H7a5 5 0 0 1-5-5V5h3V3zm-1 4v2a3 3 0 0 0 3 3V7H4zm16 0h-3v5a3 3 0 0 0 3-3V7z"/></svg>
+            <p class="record-label">CAMPEÓN GENERAL</p>
+            <p class="record-name" id="rec-general-name">—</p>
+            <p class="record-course" id="rec-general-course">—</p>
+            <p class="record-score"><span id="rec-general-total">0</span><small> PTS TOTALES</small></p>
+          </article>
+
+          <article class="record-card record-active">
+            <svg class="record-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+            <p class="record-label">JUGADOR MÁS ACTIVO</p>
+            <p class="record-name" id="rec-active-name">—</p>
+            <p class="record-course" id="rec-active-course">—</p>
+            <p class="record-score"><span id="rec-active-count">0</span><small> PARTIDAS</small></p>
+          </article>
+
+          <article class="record-card record-ac">
+            <svg class="record-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>
+            <p class="record-label">MEJOR CRUCERO</p>
+            <p class="record-name" id="rec-ac-name">—</p>
+            <p class="record-course" id="rec-ac-course">—</p>
+            <p class="record-score"><span id="rec-ac-score">0</span><small> PTS</small></p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>PIXEL ARCADE © 2026 · FERIA DE INFORMÁTICA · HECHO CON PÍXELES Y ENERGÍA RETRO</p>
+      <p class="footer-small">Fruit Slash y Space Nose son juegos originales · Insertá una moneda para continuar</p>
+    </footer>
+  </section>
+
+  <!-- ══════════════════ OVERLAY: FRUIT SLASH ══════════════════ -->
+  <div id="game-fruit-slash" class="game-overlay hidden" role="dialog" aria-modal="true" aria-label="Fruit Slash">
+    <div class="game-shell">
+      <div class="game-topbar">
+        <span class="game-topbar-title game-topbar-fruit">FRUIT SLASH</span>
+        <div class="game-topbar-actions">
+          <button class="icon-btn btn-pause" type="button" aria-label="Pausar">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+          </button>
+          <button class="icon-btn btn-quit" type="button" aria-label="Salir al menú">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 12 12l-6.3-6.3 1.4-1.4L13.4 10.6 18.3 5.7zM5 5h6v2H7v10h4v2H5z" transform="translate(0.5 0)"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="game-stage" id="fruit-stage">
+        <canvas id="fruit-canvas" width="900" height="600"></canvas>
+        <div class="hud hud-fruit">
+          <div class="hud-item"><span class="hud-label">PUNTOS</span><span class="hud-value" id="fruit-hud-score">0</span></div>
+          <div class="hud-item"><span class="hud-label">TIEMPO</span><span class="hud-value hud-time" id="fruit-hud-time">75</span></div>
+          <div class="hud-item"><span class="hud-label">NIVEL</span><span class="hud-value" id="fruit-hud-level">1</span></div>
+          <div class="hud-item"><span class="hud-label">VIDAS</span><span class="hud-value hud-lives" id="fruit-hud-lives"></span></div>
+        </div>
+        <div class="stage-banner hidden" id="fruit-banner"></div>
+        <div class="pause-veil hidden" id="fruit-pause">
+          <p class="pause-title">PAUSA</p>
+          <button class="btn btn-primary btn-resume" type="button">REANUDAR</button>
+          <button class="btn btn-ghost btn-quit-2" type="button">SALIR AL MENÚ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ OVERLAY: SPACE NOSE ══════════════════ -->
+  <div id="game-space-nose" class="game-overlay hidden" role="dialog" aria-modal="true" aria-label="Space Nose">
+    <div class="game-shell">
+      <div class="game-topbar">
+        <span class="game-topbar-title game-topbar-space">SPACE NOSE</span>
+        <div class="game-topbar-actions">
+          <button class="icon-btn btn-pause" type="button" aria-label="Pausar">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+          </button>
+          <button class="icon-btn btn-quit" type="button" aria-label="Salir al menú">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 12 12l-6.3-6.3 1.4-1.4L13.4 10.6 18.3 5.7zM5 5h6v2H7v10h4v2H5z" transform="translate(0.5 0)"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="game-stage" id="space-stage">
+        <canvas id="space-canvas" width="900" height="620"></canvas>
+        <div class="hud hud-space">
+          <div class="hud-item"><span class="hud-label">PUNTOS</span><span class="hud-value" id="space-hud-score">0</span></div>
+          <div class="hud-item"><span class="hud-label">RÉCORD</span><span class="hud-value" id="space-hud-hi">0</span></div>
+          <div class="hud-item"><span class="hud-label">NIVEL</span><span class="hud-value" id="space-hud-level">1</span></div>
+          <div class="hud-item"><span class="hud-label">VIDAS</span><span class="hud-value hud-lives" id="space-hud-lives"></span></div>
+        </div>
+        <div class="stage-banner hidden" id="space-banner"></div>
+        <div class="pause-veil hidden" id="space-pause">
+          <p class="pause-title">PAUSA</p>
+          <button class="btn btn-primary btn-resume" type="button">REANUDAR</button>
+          <button class="btn btn-ghost btn-quit-2" type="button">SALIR AL MENÚ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ OVERLAY: ANIMAL CROSSING ══════════════════ -->
+  <div id="game-animal-crossing" class="game-overlay hidden" role="dialog" aria-modal="true" aria-label="Animal Crossing">
+    <div class="game-shell">
+      <div class="game-topbar">
+        <span class="game-topbar-title game-topbar-ac">ANIMAL CROSSING</span>
+        <div class="game-topbar-actions">
+          <button class="icon-btn btn-pause" type="button" aria-label="Pausar">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+          </button>
+          <button class="icon-btn btn-quit" type="button" aria-label="Salir al menú">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 12 12l-6.3-6.3 1.4-1.4L13.4 10.6 18.3 5.7zM5 5h6v2H7v10h4v2H5z" transform="translate(0.5 0)"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="game-stage" id="ac-stage">
+        <canvas id="ac-canvas" width="900" height="620"></canvas>
+        <div class="hud hud-ac">
+          <div class="hud-item"><span class="hud-label">PUNTOS</span><span class="hud-value" id="ac-hud-score">0</span></div>
+          <div class="hud-item"><span class="hud-label">ANIMAL</span><span class="hud-value" id="ac-hud-animal">—</span></div>
+          <div class="hud-item">
+            <span class="hud-label">MICRÓFONO</span>
+            <span class="hud-value" id="ac-hud-mic">APAGADO</span>
+            <span class="ac-meter"><span class="ac-meter-bar" id="ac-mic-bar"></span></span>
+          </div>
+          <div class="hud-item"><span class="hud-label">SONIDO</span><span class="hud-value hud-sound" id="ac-hud-sound">—</span></div>
+        </div>
+        <div class="stage-banner hidden" id="ac-banner"></div>
+        <div class="pause-veil hidden" id="ac-pause">
+          <p class="pause-title">PAUSA</p>
+          <button class="btn btn-primary btn-resume" type="button">REANUDAR</button>
+          <button class="btn btn-ghost btn-quit-2" type="button">SALIR AL MENÚ</button>
+        </div>
+
+        <!-- Pantalla de inicio / configuración -->
+        <div class="ac-setup" id="ac-setup">
+          <div class="ac-setup-panel">
+            <p class="ac-kicker">FERIA DE INFORMÁTICA 2026</p>
+            <h2 class="ac-title">ANIMAL CROSSING</h2>
+            <p class="ac-sub">¡CRUZA LA AUTOPISTA!</p>
+            <p class="ac-desc">Cada vez que hagas el sonido de tu animal, avanza un casillero. Cuidado con los vehículos.</p>
+
+            <label class="ac-field">
+              <span>NOMBRE DEL JUGADOR</span>
+              <input id="ac-name" type="text" maxlength="60" placeholder="Tu nombre completo" />
+            </label>
+
+            <p class="ac-label">ELEGÍ TU ANIMAL</p>
+            <div class="ac-animals" id="ac-animals"></div>
+            <p class="ac-call">Tu sonido: <strong id="ac-call">pio pio</strong></p>
+
+            <div class="ac-mic-row">
+              <button id="ac-mic-btn" class="btn btn-primary" type="button">ACTIVAR MICRÓFONO</button>
+              <button id="ac-train-btn" class="btn btn-ghost" type="button">ENTRENAR MI VOZ</button>
+            </div>
+            <p class="ac-hint" id="ac-mic-hint"></p>
+
+            <button id="ac-play-btn" class="btn btn-primary btn-huge" type="button">JUGAR</button>
+
+            <div class="ac-board-wrap">
+              <p class="ac-label">MEJORES PUNTUACIONES</p>
+              <ol class="ac-board" id="ac-board"></ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ MODAL: CONTROL POR CÁMARA (antes de cada juego) ══════════ -->
+  <div id="camera-gate" class="modal hidden" role="dialog" aria-modal="true" aria-label="Activar cámara">
+    <div class="modal-panel gate-panel">
+      <p id="gate-error" class="register-error" role="alert" hidden></p>
+      <button id="btn-gate-start" class="btn btn-primary btn-huge" type="button">ACTIVAR CÁMARA</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════ MODAL: GAME OVER ══════════════════ -->
+  <div id="gameover-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Fin de la partida">
+    <div class="modal-panel">
+      <p class="modal-kicker" id="gameover-game">FRUIT SLASH</p>
+      <h3 class="modal-title">GAME OVER</h3>
+      <p class="modal-record hidden" id="gameover-record">¡NUEVO RÉCORD MUNDIAL!</p>
+      <dl class="modal-stats">
+        <div><dt>PUNTAJE</dt><dd id="gameover-score">0</dd></div>
+        <div><dt id="gameover-stat2-label">FRUTAS</dt><dd id="gameover-stat2">0</dd></div>
+        <div><dt id="gameover-level-label">NIVEL</dt><dd id="gameover-level">1</dd></div>
+      </dl>
+      <div class="modal-actions">
+        <button id="btn-gameover-retry" class="btn btn-primary" type="button">OTRA VEZ</button>
+        <button id="btn-gameover-menu" class="btn btn-ghost" type="button">MENÚ PRINCIPAL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/starfield.js?v=20"></script>
+  <script src="js/audio.js?v=20"></script>
+  <script src="js/api.js?v=20"></script>
+  <script src="js/ranking.js?v=20"></script>
+  <script src="js/camera.js?v=20"></script>
+  <script src="js/voice.js?v=20"></script>
+  <script src="js/fruit-slash.js?v=20"></script>
+  <script src="js/space-nose.js?v=20"></script>
+  <script src="js/animal-crossing.js?v=20"></script>
+  <script src="js/app.js?v=20"></script>
+</body>
+</html>
