@@ -26,10 +26,32 @@ window.Voice = (function () {
   const ANIMALS = {
     chicken: { label: 'GALLINA', call: 'pio pio' },
     cow:     { label: 'VACA',    call: 'muuu' },
-    pig:     { label: 'CERDO',   call: 'oink oink' },
     sheep:   { label: 'OVEJA',   call: 'bee bee' },
     duck:    { label: 'PATO',    call: 'cuac cuac' },
-    rabbit:  { label: 'CONEJO',  call: 'hop hop' },
+  };
+
+  // Firmas medidas sobre los audios de referencia (public/assets/sounds):
+  //   vaca  1.84 s · f0 136 Hz · ZCR 0.045 · pico espectral 330-420 Hz
+  //   oveja 1.02 s · f0 247 Hz · ZCR 0.104 · energía fuerte en 2.9-4.7 kHz
+  //   pato  0.22 s · f0 134 Hz · ZCR 0.062 · pico espectral 1.2-1.9 kHz
+  // El perfil se compara con desplazamiento por tono, así una imitación
+  // humana (más aguda o más grave) sigue coincidiendo en timbre.
+  const REFS = {
+    cow: {
+      f0: 136, dur: 1400, zcr: 0.045,
+      bands: [0.006, 0.015, 0.015, 0.012, 0.214, 0.028, 0.033, 0.041,
+              0.055, 0.106, 0.125, 0.084, 0.088, 0.081, 0.062, 0.034],
+    },
+    sheep: {
+      f0: 247, dur: 850, zcr: 0.104,
+      bands: [0.000, 0.001, 0.003, 0.003, 0.002, 0.025, 0.012, 0.050,
+              0.133, 0.045, 0.042, 0.057, 0.194, 0.345, 0.073, 0.018],
+    },
+    duck: {
+      f0: 134, dur: 220, zcr: 0.062,
+      bands: [0.001, 0.002, 0.004, 0.006, 0.008, 0.033, 0.062, 0.090,
+              0.089, 0.211, 0.258, 0.149, 0.056, 0.023, 0.006, 0.003],
+    },
   };
 
   let ctx = null;
@@ -46,6 +68,8 @@ window.Voice = (function () {
   let utterance = null;      // {frames:[], start, lastLoud, bandsSum, ...}
   let lastResultAt = 0;
   let callback = null;
+  let mutedUntil = 0;        // silencio forzado mientras suena la referencia
+  let targetKey = null;      // animal elegido: acelera la detección temprana
   let trained = loadTrained();
 
   // ── Utilidades ─────────────────────────────────────────────────
@@ -164,7 +188,7 @@ window.Voice = (function () {
     for (let i = 0; i <= BANDS; i++) {
       edges.push(Math.round(lo * Math.pow(hi / lo, i / BANDS)));
     }
-    let magSum = 0, weighted = 0, logSum = 0, logSq = 0, binCount = 0;
+    let magSum = 0, weighted = 0, logSum = 0, binCount = 0;
     for (let b = 0; b < BANDS; b++) {
       let acc = 0;
       for (let i = edges[b]; i < Math.max(edges[b] + 1, edges[b + 1]); i++) {
@@ -173,14 +197,13 @@ window.Voice = (function () {
         magSum += m;
         weighted += m * (i * (ctx.sampleRate / 2 / freqData.length));
         logSum += Math.log(m + 1e-9);
-        logSq += Math.pow(Math.log(m + 1e-9), 2);
         binCount++;
       }
       bands[b] = acc;
     }
     const centroid = magSum > 0 ? weighted / magSum : 0;
     const flatness = binCount > 0
-      ? Math.exp(logSum / binCount) / Math.max(1e-9, logSq / binCount)
+      ? Math.exp(logSum / binCount) / Math.max(1e-9, magSum / binCount)
       : 0;
 
     // f0 por autocorrelación normalizada
@@ -221,6 +244,10 @@ window.Voice = (function () {
     const norm = Math.min(1, f.rms / 0.06);
     level += (norm - level) * (norm > level ? 0.5 : 0.12);
 
+    // Reproduciendo el sonido de ejemplo: no escuchamos al micrófono,
+    // pero tampoco ensuciamos el piso de ruido.
+    if (now < mutedUntil) { utterance = null; return; }
+
     // piso de ruido adaptativo
     if (f.rms < noiseFloor) noiseFloor = noiseFloor * 0.97 + f.rms * 0.03;
     const onGate = Math.max(noiseFloor * ON_RATIO, 0.0022);
@@ -260,8 +287,9 @@ window.Voice = (function () {
     }
 
     // Detección temprana: en cuanto el sonido es reconocible, se dispara.
-    // Así el juego responde SIN esperar a que el jugador termine de hablar.
-    if (utterance && !utterance.fired && now - lastResultAt >= COOLDOWN_MS) {
+    // Solo en partida (con animal objetivo): la pantalla de prueba usa la
+    // clasificación completa, que es más precisa.
+    if (utterance && targetKey && !utterance.fired && now - lastResultAt >= COOLDOWN_MS) {
       const elapsed = now - utterance.start;
       if (elapsed >= EARLY_MS && utterance.frames >= 5) {
         const prov = featuresFrom(utterance, elapsed);
@@ -302,6 +330,13 @@ window.Voice = (function () {
     const dur = now - u.start;
     const f = featuresFrom(u, dur);
 
+    // Muestreo para «ENTRENAR MI VOZ»: guardamos la firma de cada sonido
+    // completo (aunque la detección temprana ya haya disparado).
+    if (trainingKey && f.voicedness > 0.12) {
+      trainingSamples.push(f);
+      if (trainingSamples.length > 12) trainingSamples.shift();
+    }
+
     // Si ya se disparó en caliente (detección temprana), no repetimos
     if (u.fired) { lastResultAt = now; return; }
     if (now - lastResultAt < COOLDOWN_MS) return;
@@ -330,49 +365,118 @@ window.Voice = (function () {
     return Math.max(0, 1 - d / (soft || 1));
   }
 
+  function normalizeProfile(bands) {
+    let sum = 0;
+    for (let b = 0; b < BANDS; b++) sum += bands[b] || 0;
+    if (sum <= 0) return new Array(BANDS).fill(0);
+    return bands.map((v) => (v || 0) / sum);
+  }
+
+  /** Brillo relativo: energía aguda (bandas 9-15) sobre grave (0-5). */
+  function tiltOf(prof) {
+    let low = 0, high = 0;
+    for (let b = 0; b <= 5; b++) low += prof[b];
+    for (let b = 9; b < BANDS; b++) high += prof[b];
+    return high / Math.max(1e-6, low);
+  }
+
+  /** Distancia de forma espectral, normalizada por tono.
+      Desplaza el perfil de referencia en bandas según la diferencia de f0:
+      una imitación humana más aguda conserva los mismos formantes relativos.
+      Se prueban también octavas por si la f0 se estimó mal. */
+  function shapeDistance(refProf, prof, f0Ref, f0) {
+    const bandOct = Math.log2(BAND_HI / BAND_LO) / BANDS;
+    let best = Infinity;
+    const candidates = f0 > 0 ? [f0, f0 / 2, f0 * 2] : [f0Ref];
+    for (const cand of candidates) {
+      const oct = Math.log2(Math.max(60, cand) / f0Ref);
+      const shift = oct / bandOct;
+      let d = 0;
+      for (let b = 0; b < BANDS; b++) {
+        const src = Math.max(0, Math.min(BANDS - 1, b + shift));
+        const i0 = Math.floor(src);
+        const i1 = Math.min(BANDS - 1, i0 + 1);
+        const t = src - i0;
+        const rv = refProf[i0] * (1 - t) + refProf[i1] * t;
+        d += Math.abs(Math.log(1 + 40 * rv) - Math.log(1 + 40 * prof[b]));
+      }
+      best = Math.min(best, d / BANDS);
+    }
+    return best;
+  }
+
+  function shapeScore(refKey, prof, f0) {
+    const ref = REFS[refKey];
+    return Math.max(0, 1.2 - shapeDistance(ref.bands, prof, ref.f0, f0) * 2.0);
+  }
+
+  /** Puntaje de duración: 1 si es igual a la referencia, 0 si difiere
+      por un factor de e^tol (tol ~1 ⇒ bastante tolerante). */
+  function durScore(dur, refDur, tol) {
+    const d = Math.abs(Math.log(Math.max(40, dur) / refDur));
+    return Math.max(0, 1 - d / tol);
+  }
+
   function classify(f, strict) {
+    const prof = normalizeProfile(f.bands || []);
+    const tilt = tiltOf(prof);
+    const dur = f.dur || 0;
+    const zcr = f.zcr || 0;
+    // En detección temprana todavía no hay duración ni ritmo fiables:
+    // puntuamos solo tono + timbre y exigimos más margen.
+    const full = !strict;
     const s = {};
-    const voiced = Math.min(1, f.voicedness * 1.6);
 
-    s.chicken = 1.2 * band(f.f0, 480, 1700, 380)
-      + 1.0 * band(f.centroid, 1700, 5200, 900)
-      + 0.7 * band(f.dur, 70, 320, 130)
-      + 0.5 * band(f.bursts, 1, 4, 1.5);
+    // GALLINA — «pio pio»: chillido agudo, corto y repetido.
+    s.chicken = 1.6 * band(f.f0, 430, 1500, 260)
+      + 0.8 * band(f.centroid, 2200, 6000, 1000)
+      + 0.4 * band(tilt, 2, 40, 8)
+      + (full ? 0.8 * durScore(dur, 170, 0.9) + 0.6 * band(f.bursts, 1, 4, 1.5) : 0);
 
-    s.cow = 1.5 * band(f.f0, 80, 330, 130)
-      + 1.0 * band(f.centroid, 180, 950, 420)
-      + 0.9 * band(f.dur, 250, 950, 200)
-      + 0.5 * band(f.bursts, 1, 2, 1);
+    // VACA — «muuu»: grave, largo, suave y continuo.
+    s.cow = 1.4 * band(f.f0, 70, 300, 130)
+      + 0.9 * band(zcr, 0, 0.085, 0.05)
+      + 1.2 * shapeScore('cow', prof, f.f0)
+      + (full ? 1.3 * durScore(dur, REFS.cow.dur, 1.1) + 0.5 * band(f.bursts, 1, 2, 1.2) : 0);
 
-    s.pig = 1.0 * band(f.f0, 190, 580, 160)
-      + 0.9 * band(f.centroid, 550, 2000, 520)
-      + 0.9 * band(f.bursts, 2, 5, 1.4)
-      + 0.5 * band(f.dur, 110, 420, 150);
+    // OVEJA — «bee bee»: áspero, sostenido medio, mucha energía aguda.
+    s.sheep = 1.1 * band(f.f0, 140, 700, 220)
+      + 1.2 * band(zcr, 0.075, 0.42, 0.045)
+      + 1.2 * shapeScore('sheep', prof, f.f0)
+      + (full ? 0.9 * durScore(dur, REFS.sheep.dur, 1.0) + 0.5 * band(f.bursts, 1, 7, 2) : 0);
 
-    s.sheep = 0.9 * band(f.f0, 360, 1400, 260)
-      + 0.9 * band(f.centroid, 1000, 3400, 700)
-      + 0.9 * band(f.bursts, 3, 9, 2)
-      + 0.5 * band(f.dur, 280, 900, 260)
-      + 0.6 * band(f.zcr, 0.06, 0.32, 0.05);
-
-    s.duck = 0.8 * band(f.f0, 230, 780, 260)
-      + 1.1 * band(f.centroid, 1900, 5600, 900)
-      + 0.6 * band(f.dur, 90, 420, 130)
-      + 0.4 * band(f.bursts, 1, 3, 1.5);
-
-    s.rabbit = 0.7 * band(f.f0, 100, 420, 160)
-      + 0.9 * band(f.dur, 40, 170, 60)
-      + 0.7 * band(f.bursts, 2, 6, 1.6);
+    // PATO — «cuac cuac»: corto, nasal, con ráfagas repetidas.
+    s.duck = 0.9 * band(f.f0, 90, 400, 120)
+      + 0.5 * band(zcr, 0.03, 0.16, 0.06)
+      + 1.5 * shapeScore('duck', prof, f.f0)
+      + 0.7 * band(f.centroid, 1000, 2600, 700)
+      + (full ? 1.3 * durScore(dur, REFS.duck.dur, 0.9) + 1.0 * band(f.bursts, 2, 5, 1.4) : 0);
 
     // Plantilla entrenada por el jugador (gana peso si es parecida)
     for (const key of Object.keys(trained)) {
+      if (!ANIMALS[key]) continue;   // ignora animales retirados (cerdo, conejo)
       const t = trained[key];
       const dist = templateDistance(t, f);
       s[key] = (s[key] || 0) + Math.max(0, 2.6 - dist * 3.2);
     }
 
-    // Ruido: sin voicing claro no hay sonido de animal
-    if (f.voicedness < MIN_VOICED && !Object.keys(trained).length) return { animal: null, confidence: 0 };
+    // Ruido: un sonido muy poco "vocal" y sin aspereza no es un animal.
+    const voiceLike = f.voicedness >= MIN_VOICED || zcr > 0.075;
+    if (!voiceLike && !Object.keys(trained).length) return { animal: null, confidence: 0 };
+
+    // En partida solo importa el animal elegido. La detección temprana
+    // (sin duración todavía) acepta el objetivo si va a la cabeza.
+    if (strict && targetKey) {
+      const tScore = s[targetKey] || 0;
+      let otherBest = 0;
+      for (const key of Object.keys(s)) {
+        if (key !== targetKey && s[key] > otherBest) otherBest = s[key];
+      }
+      if (tScore >= 2.4 && tScore >= otherBest * 0.9) {
+        return { animal: targetKey, confidence: Math.min(1, tScore / 4.4) };
+      }
+      return { animal: null, confidence: 0 };
+    }
 
     let best = null, bestScore = 0, second = 0;
     for (const key of Object.keys(s)) {
@@ -380,11 +484,10 @@ window.Voice = (function () {
       else if (s[key] > second) second = s[key];
     }
     // Margen: el ganador debe destacar claramente.
-    // En detección temprana exigimos más confianza (aún falta parte del sonido).
-    const minScore = strict ? 3.0 : 2.2;
+    const minScore = strict ? 2.1 : 2.6;
     const minMargin = strict ? 0.7 : 0.45;
     if (bestScore < minScore || bestScore - second < minMargin) return { animal: null, confidence: 0 };
-    return { animal: best, confidence: Math.min(1, bestScore / 4) };
+    return { animal: best, confidence: Math.min(1, bestScore / 4.4) };
   }
 
   function templateDistance(t, f) {
@@ -431,6 +534,15 @@ window.Voice = (function () {
   function hasTraining(animalKey) { return !!trained[animalKey]; }
   function clearTraining(animalKey) { delete trained[animalKey]; saveTrained(); }
 
+  /** Ignora la entrada durante `ms` (se usa al reproducir el sonido de ejemplo,
+      para que el micrófono no confunda el parlante con el jugador). */
+  function suppress(ms) { mutedUntil = performance.now() + Math.max(0, ms || 0); }
+  function isMuted() { return performance.now() < mutedUntil; }
+
+  /** Animal elegido por el jugador (null = detectar cualquiera). */
+  function setTarget(key) { targetKey = key && ANIMALS[key] ? key : null; }
+  function getTarget() { return targetKey; }
+
   return {
     ANIMALS,
     isSupported,
@@ -440,8 +552,14 @@ window.Voice = (function () {
     stop,
     isActive,
     getLevel,
+    suppress,
+    isMuted,
+    setTarget,
+    getTarget,
+    _classify: classify,   // hook interno para verificar la afinación
     trainStart,
     trainStop,
+    getTrainingCount: () => trainingSamples.length,
     hasTraining,
     clearTraining,
   };

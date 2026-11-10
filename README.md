@@ -13,7 +13,7 @@ Estética: pixel art · neón · CRT · tipografía *Press Start 2P* · sonido 8
 |---|---|---|
 | **FRUIT SLASH** | **Dedo índice** frente a la cámara (MediaPipe Hand Landmarker) | Cortá frutas que saltan por el aire. Esquivá las bombas (−1 vida). 75 segundos, niveles progresivos y combos. |
 | **SPACE NOSE** | **Nariz** para mover la nave + **disparo automático** (MediaPipe Face Landmarker) | Shooter de oleadas estilo Space Invaders: 4 filas de invasores, **edificios de fábrica destruibles** que defendés, OVNI con puntaje bonus. El cañón dispara solo: concentrate en pilotar. |
-| **ANIMAL CROSSING** | **La voz** (micrófono): el sonido del animal hace avanzar al personaje | ¡CRUZA LA AUTOPISTA! Un sonido = un salto. Elegí entre 6 animales, esquivá autos, camiones, bondis y motos. |
+| **ANIMAL CROSSING** | **La voz** (micrófono): el sonido del animal hace avanzar al personaje | ¡CRUZA LA AUTOPISTA! Un sonido = un salto. Elegí entre 4 animales, esquivá autos, camiones, bondis y motos. |
 
 **La cámara es obligatoria** en Fruit Slash y Space Nose; **el micrófono es
 obligatorio** en Animal Crossing. No existen controles alternativos de mouse o
@@ -117,28 +117,41 @@ de certificado: **Avanzado → Continuar**. La cámara funcionará igualmente.
 
 No se transcriben palabras: se **clasifica el timbre** del sonido emitido.
 
-| Animal | Sonido de control |
-|---|---|
-| 🐔 Gallina | «pio pio» |
-| 🐄 Vaca | «muuu» |
-| 🐷 Cerdo | «oink oink» |
-| 🐑 Oveja | «bee bee» |
-| 🦆 Pato | «cuac cuac» |
-| 🐰 Conejo | «hop hop» |
+| Animal | Sonido de control | Referencia |
+|---|---|---|
+| 🐔 Gallina | «pio pio» | chirrido agudo, corto y repetido |
+| 🐄 Vaca | «muuu» | mugido grave, largo y continuo |
+| 🐑 Oveja | «bee bee» | balido áspero y sostenido |
+| 🦆 Pato | «cuac cuac» | graznido corto, repetido |
+
+Los sonidos de referencia de vaca, oveja y pato están en
+`public/assets/sounds/` y se pueden escuchar desde la pantalla de inicio
+(botón **▶ ESCUCHAR**). El clasificador se calibró midiendo esos audios:
+
+| Sonido | Duración | f0 | ZCR | Pico espectral |
+|---|---|---|---|---|
+| Vaca | 1,84 s | 136 Hz | 0,045 | 330-420 Hz |
+| Oveja | 1,02 s | 247 Hz | 0,104 | 2,9-4,7 kHz |
+| Pato | 0,22 s | 134 Hz | 0,062 | 1,2-1,9 kHz |
 
 - **Un sonido reconocido = el animal avanza un casillero.** Los sonidos
   seguidos ("pio pio pio") se encolan: cada sílaba es un salto.
 - **Cómo se reconoce**: por cuadro de audio se extraen la frecuencia
   fundamental (autocorrelación), 16 bandas espectrales log, el centroide
-  espectral, la tasa de cruces por cero, la duración y el número de ráfagas;
-  cada animal tiene una firma y gana el que más puntúa. La detección es
-  **temprana**: el juego reacciona ~30 ms después de empezar el sonido, sin
-  esperar a que el jugador termine de hablar.
+  espectral, la tasa de cruces por cero, la duración y el número de ráfagas.
+  La forma espectral se compara con la firma de cada animal **normalizada por
+  tono**, así una imitación humana más aguda o más grave sigue coincidiendo en
+  timbre. La detección es **temprana**: el juego reacciona ~30 ms después de
+  empezar el sonido, sin esperar a que el jugador termine de hablar.
 - **Se rechaza el ruido ambiente**: umbral de energía sobre el piso de ruido
-  adaptativo + voicing mínimo + margen mínimo entre candidatos.
-- **"ENTRENAR MI VOZ"**: el jugador graba 2 muestras de su sonido y el juego
-  arma una plantilla propia (se guarda en `localStorage`) para reconocerse con
+  adaptativo + voicing/aspereza mínima + margen mínimo entre candidatos.
+- **Al reproducir el ejemplo se silencia el reconocimiento**, para que el
+  micrófono no confunda el parlante con el jugador.
+- **"ENTRENAR MI VOZ"**: el jugador hace su sonido 2 o 3 veces y el juego arma
+  una plantilla propia (se guarda en `localStorage`) para reconocerse con
   máxima precisión. Recomendado para la feria.
+- **Prueba en vivo**: en la pantalla de inicio, al activar el micrófono se
+  muestra qué animal se detectó y con qué confianza (✓/✗) antes de jugar.
 - **Puntuación**: +1 por casillero, +10 por calle cruzada completa. Se guarda
   en la tabla de juego con el animal usado y aparece en el ranking general y
   en la pestaña ANIMAL CROSSING.

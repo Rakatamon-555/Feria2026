@@ -12,9 +12,15 @@ window.AnimalCrossing = (function () {
   const PLAYER_SCREEN_Y = H - 130;   // fila fija donde está el jugador
   const PLAYER_X = 450;
   const HOP_MS = 150;
-  const SPEED_LABEL = { chicken: 'pio pio', cow: 'muuu', pig: 'oink oink', sheep: 'bee bee', duck: 'cuac cuac', rabbit: 'hop hop' };
+  const SPEED_LABEL = { chicken: 'pio pio', cow: 'muuu', sheep: 'bee bee', duck: 'cuac cuac' };
 
-  const ANIMAL_LIST = ['chicken', 'cow', 'pig', 'sheep', 'duck', 'rabbit'];
+  const ANIMAL_LIST = ['chicken', 'cow', 'sheep', 'duck'];
+  // Audios de referencia (los mismos que se usaron para entrenar el clasificador)
+  const CALL_SRC = {
+    cow: 'assets/sounds/cow.mp3',
+    sheep: 'assets/sounds/sheep.mp3',
+    duck: 'assets/sounds/duck.mp3',
+  };
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => [...document.querySelectorAll(sel)];
 
@@ -145,13 +151,6 @@ window.AnimalCrossing = (function () {
       px(11, 18, 6, 3, '#ff9fb0');
       px(9, 19, 2, 3, '#2b2b33'); px(16, 19, 2, 3, '#2b2b33');
       eye(12, 8); eye(16, 8);
-    } else if (key === 'pig') {
-      px(10, 6, 8, 6, '#ff9fb0');
-      px(7, 7, 3, 3, '#ff7d97'); px(18, 7, 3, 3, '#ff7d97');
-      px(6, 12, 16, 7, '#ff9fb0');
-      px(11, 16, 6, 4, '#ff7d97');
-      px(8, 19, 2, 3, '#ff7d97'); px(16, 19, 2, 3, '#ff7d97');
-      eye(12, 9); eye(16, 9);
     } else if (key === 'sheep') {
       px(9, 6, 10, 5, '#6b5a4a');
       px(7, 10, 14, 9, '#f2ece0'); px(5, 12, 3, 5, '#f2ece0'); px(20, 12, 3, 5, '#f2ece0');
@@ -163,14 +162,12 @@ window.AnimalCrossing = (function () {
       px(6, 12, 16, 7, '#ffe600'); px(18, 14, 4, 3, '#f2d24a');
       px(9, 19, 2, 3, '#ff9f1c'); px(16, 19, 2, 3, '#ff9f1c');
       eye(15, 8);
-    } else { // rabbit
-      px(9, 1, 3, 7, '#f2ece0'); px(15, 1, 3, 7, '#f2ece0');
-      px(10, 2, 1, 5, '#ff9fb0'); px(16, 2, 1, 5, '#ff9fb0');
-      px(10, 7, 8, 6, '#f2ece0');
-      px(6, 13, 16, 6, '#f2ece0');
-      px(19, 14, 3, 3, '#ffffff');
-      px(9, 19, 2, 3, '#e0d8c8'); px(16, 19, 2, 3, '#e0d8c8');
-      eye(12, 9); eye(16, 9);
+    } else { // vaca/oveja ya cubiertas: respaldo = gallina
+      px(11, 4, 6, 2, '#ff3131'); px(12, 2, 4, 2, '#ff3131');
+      px(10, 6, 8, 6, '#f7f4ea'); px(8, 11, 12, 8, '#f7f4ea');
+      px(18, 9, 4, 2, '#ff9f1c');
+      px(11, 19, 2, 3, '#ff9f1c'); px(16, 19, 2, 3, '#ff9f1c');
+      eye(15, 8);
     }
     g.restore();
   }
@@ -219,10 +216,64 @@ window.AnimalCrossing = (function () {
     if (bar) bar.style.width = Math.round(clamp(Voice.getLevel(), 0, 1) * 100) + '%';
   }
 
+  // ── Sonidos de referencia (los mismos que entrenan al clasificador) ──
+  let callAudio = null;
+  let chirpCtx = null;
+
+  function playCall(key) {
+    // Mientras suena el ejemplo silenciamos el reconocimiento: el micrófono
+    // escucharía el parlante y lo tomaría como si fuera el jugador.
+    Voice.suppress(3600);
+    if (CALL_SRC[key]) {
+      try {
+        if (callAudio) { callAudio.pause(); callAudio.currentTime = 0; }
+        callAudio = new Audio(CALL_SRC[key]);
+        callAudio.volume = 0.95;
+        callAudio.onended = () => Voice.suppress(400);
+        const p = callAudio.play();
+        if (p && p.catch) p.catch(() => { /* autoplay bloqueado */ });
+        return;
+      } catch (_) { /* sin audio: seguimos */ }
+    }
+    chirp();
+  }
+
+  // «pio pio» sintetizado (la gallina no tiene audio de referencia)
+  function chirp() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!chirpCtx) chirpCtx = new AC();
+      if (chirpCtx.state === 'suspended') chirpCtx.resume();
+      const t0 = chirpCtx.currentTime;
+      for (let i = 0; i < 2; i++) {
+        const o = chirpCtx.createOscillator();
+        const g = chirpCtx.createGain();
+        const t = t0 + i * 0.22;
+        o.type = 'square';
+        o.frequency.setValueAtTime(1400, t);
+        o.frequency.exponentialRampToValueAtTime(2400, t + 0.06);
+        o.frequency.exponentialRampToValueAtTime(1100, t + 0.15);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+        o.connect(g).connect(chirpCtx.destination);
+        o.start(t);
+        o.stop(t + 0.18);
+      }
+      setTimeout(() => Voice.suppress(400), 600);
+    } catch (_) { /* sin audio */ }
+  }
+
   // ── Voz → salto ────────────────────────────────────────────────
   function onVoice(res) {
     if (!res || !res.animal) return;
     const label = (Voice.ANIMALS[res.animal] || {}).label || res.animal;
+    const pct = Math.round((res.confidence || 0) * 100);
+    const det = $('#ac-detect');
+    if (det) {
+      det.textContent = (res.animal === selected ? '✓ ' : '✗ ') + label + ' · ' + pct + '%';
+      det.className = 'ac-detect ' + (res.animal === selected ? 'is-ok' : 'is-bad');
+    }
     if (res.animal === selected) {
       lastSound = label + ' · ' + SPEED_LABEL[res.animal];
       flash = 1;
@@ -480,6 +531,10 @@ window.AnimalCrossing = (function () {
           updateHud();
           const callEl = $('#ac-call');
           if (callEl) callEl.textContent = SPEED_LABEL[selected];
+          const det = $('#ac-detect');
+          if (det) { det.textContent = ''; det.className = 'ac-detect'; }
+          Voice.setTarget(null);   // en la prueba de voz detectamos cualquier animal
+          playCall(selected);
         });
       });
       // pintar miniaturas
@@ -493,6 +548,7 @@ window.AnimalCrossing = (function () {
     $('#ac-mic-btn')?.addEventListener('click', toggleMic);
     $('#ac-play-btn')?.addEventListener('click', startRun);
     $('#ac-train-btn')?.addEventListener('click', trainVoice);
+    $('#ac-listen')?.addEventListener('click', () => playCall(selected));
     return true;
   }
 
@@ -520,15 +576,32 @@ window.AnimalCrossing = (function () {
     }
   }
 
+  let training = false;
+
   function trainVoice() {
     const hint = $('#ac-mic-hint');
+    const btn = $('#ac-train-btn');
     if (!Voice.isActive()) { if (hint) hint.textContent = 'Activá el micrófono primero.'; return; }
-    if (!Voice.hasTraining(selected)) {
+    const label = (Voice.ANIMALS[selected] || {}).label || selected;
+
+    if (!training) {
       Voice.trainStart(selected);
-      if (hint) hint.textContent = 'Entrenando: hacé tu sonido (' + SPEED_LABEL[selected] + ') 2 veces…';
-    } else {
-      Voice.trainStop();
-      if (hint) hint.textContent = '¡Voz entrenada para ' + (Voice.ANIMALS[selected] || {}).label + '!';
+      training = true;
+      if (btn) btn.textContent = 'GUARDAR MI VOZ';
+      if (hint) hint.textContent = 'Escuchá el ejemplo y hacé "' + SPEED_LABEL[selected] + '" 2 o 3 veces. Después tocá GUARDAR MI VOZ.';
+      return;
+    }
+
+    training = false;
+    const count = Voice.getTrainingCount();
+    const tpl = Voice.trainStop();
+    if (btn) btn.textContent = 'ENTRENAR MI VOZ';
+    if (tpl) {
+      if (hint) hint.textContent = '¡Listo! Voz entrenada para ' + label + ' (' + count + ' muestra' + (count === 1 ? '' : 's') + ').';
+      const det = $('#ac-detect');
+      if (det) { det.textContent = '✓ ' + label + ' entrenada'; det.className = 'ac-detect is-ok'; }
+    } else if (hint) {
+      hint.textContent = 'No se escuchó ningún sonido. Probá de nuevo con el micrófono activo.';
     }
   }
 
@@ -550,6 +623,7 @@ window.AnimalCrossing = (function () {
     }
     onGameOverCb = onGameOverCb; // se conserva el callback registrado por app.js
 
+    Voice.setTarget(selected);   // detección temprana enfocada en el animal elegido
     setupEl?.classList.add('hidden');
     started = true;
     over = false;
@@ -610,11 +684,18 @@ window.AnimalCrossing = (function () {
   function close() {
     running = false;
     started = false;
+    training = false;
+    Voice.setTarget(null);
     Voice.stop();
+    if (callAudio) { try { callAudio.pause(); } catch (_) { /* ya detenido */ } callAudio = null; }
     const btn = $('#ac-mic-btn');
     if (btn) btn.textContent = 'ACTIVAR MICRÓFONO';
+    const trainBtn = $('#ac-train-btn');
+    if (trainBtn) trainBtn.textContent = 'ENTRENAR MI VOZ';
     const hint = $('#ac-mic-hint');
     if (hint) hint.textContent = '';
+    const det = $('#ac-detect');
+    if (det) { det.textContent = ''; det.className = 'ac-detect'; }
   }
 
   function setPaused(v) {

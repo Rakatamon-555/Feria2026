@@ -1127,7 +1127,7 @@ body {
 }
 .ac-field input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 12px rgba(5, 241, 255, 0.35); }
 .ac-label { font-family: var(--font-pixel); font-size: 0.5rem; color: var(--ink-dim); letter-spacing: 0.16em; margin: 12px 0 8px; }
-.ac-animals { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 8px; }
+.ac-animals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
 .ac-animal {
   background: var(--panel-2); border: 3px solid var(--panel-3); color: var(--ink);
   padding: 6px 2px 5px; cursor: pointer; display: grid; justify-items: center; gap: 2px;
@@ -1140,6 +1140,17 @@ body {
 .ac-animal-call { font-size: 0.78rem; color: var(--cyan); }
 .ac-call { font-size: 1.05rem; color: var(--ink-dim); margin-bottom: 10px; }
 .ac-call strong { color: var(--yellow); }
+.btn-listen { font-size: 0.9rem; padding: 0.25em 0.7em; margin-left: 8px; vertical-align: middle; }
+.ac-detect {
+  min-height: 1.5em;
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-dim);
+  margin: 2px 0 10px;
+}
+.ac-detect.is-ok { color: var(--green); text-shadow: 0 0 12px rgba(57, 255, 20, 0.6); }
+.ac-detect.is-bad { color: var(--red); }
 .ac-mic-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 6px; }
 .ac-hint { font-size: 1.02rem; color: var(--yellow); min-height: 1.4em; margin-bottom: 10px; }
 .ac-board-wrap { margin-top: 14px; border-top: 2px dashed var(--panel-3); padding-top: 10px; }
@@ -1152,7 +1163,7 @@ body {
 .ac-board-empty { display: block; color: var(--ink-dim); font-size: 0.95rem; text-align: center; }
 
 @media (max-width: 700px) {
-  .ac-animals { grid-template-columns: repeat(3, 1fr); }
+  .ac-animals { grid-template-columns: repeat(2, 1fr); }
   .ac-animal-art { width: 32px; height: 32px; }
 }
 

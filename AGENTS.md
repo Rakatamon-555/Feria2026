@@ -18,6 +18,7 @@
 | `public/js/app.js` | Sesión, navegación, modal de permiso, inicio/cierre de juegos y `game over` |
 | `public/js/camera.js` | Único dueño de `getUserMedia`, MediaPipe, vista previa y detención del stream |
 | `public/js/voice.js` | Único dueño de `getUserMedia` de audio: análisis espectral y clasificador de sonidos animales |
+| `public/assets/sounds/` | Audios de referencia (vaca, oveja, pato) que afinan el clasificador y se reproducen con «ESCUCHAR» |
 | `public/js/fruit-slash.js` | Juego de dedos; expone `init/start/stop/setPaused/togglePause/isPaused` |
 | `public/js/space-nose.js` | Juego de nariz; expone la misma interfaz que `FruitSlash` |
 | `public/js/animal-crossing.js` | Juego de voz; misma interfaz + `open/restart/onGameOver` |
@@ -34,7 +35,7 @@
 - No grabar, almacenar ni transmitir frames; `camera.js` y `voice.js` son los únicos lugares que manipulan los streams y deben detenerlos al salir o al `game over`.
 - El flujo de cada juego es fijo: modal de permiso → calibración obligatoria → partida.
 - `app.js` orquesta `CameraSys`, `Voice`, `FruitSlash`, `SpaceNose` y `AnimalCrossing`; no duplicar ese flujo dentro de los juegos.
-- Los `game` válidos en la API son `fruit-slash`, `space-nose` y `animal-crossing`; `animal-crossing` acepta además `animal`. La tabla `scores` tiene CHECK sobre esos valores: cambiar la lista exige migración en `server.js`.
+- Los `game` válidos en la API son `fruit-slash`, `space-nose` y `animal-crossing`; `animal-crossing` acepta además `animal` (`chicken`, `cow`, `sheep`, `duck`). La tabla `scores` tiene CHECK sobre esos valores: cambiar la lista exige migración en `server.js`.
 - El registro usa solo `nombre` (nombre completo, sin campo de curso). El backend conserva `curso` como opcional legado y los nombres se reutilizan sin distinguir mayúsculas/minúsculas.
 - No ejecutar migraciones ni edición manual en SQLite. La migración de `space-pixel` a `space-nose` es automática al iniciar `server.js`.
 - Los sprites se cargan asíncronos y deben usar respaldo cuando algún asset no exista. Conservar ese patrón al agregar arte.

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20" />
+  <link rel="stylesheet" href="css/style.css?v=25" />
 </head>
 <body>
 
@@ -258,7 +258,7 @@
             </div>
             <div class="card-body">
               <h3 class="card-title">ANIMAL CROSSING</h3>
-              <p class="card-tagline">¡CRUZA LA AUTOPISTA! Saltás un casillero por cada sonido de animal que hacés con la voz: pio pio, muuu, oink oink…</p>
+              <p class="card-tagline">¡CRUZA LA AUTOPISTA! Saltás un casillero por cada sonido de animal que hacés con la voz: pio pio, muuu, bee bee, cuac cuac.</p>
               <ul class="card-meta">
                 <li><span>MODO</span>Autopista infinita</li>
                 <li><span>CONTROLES</span>Tu voz (micrófono)</li>
@@ -463,13 +463,16 @@
 
             <p class="ac-label">ELEGÍ TU ANIMAL</p>
             <div class="ac-animals" id="ac-animals"></div>
-            <p class="ac-call">Tu sonido: <strong id="ac-call">pio pio</strong></p>
+            <p class="ac-call">Tu sonido: <strong id="ac-call">pio pio</strong>
+              <button id="ac-listen" class="btn btn-ghost btn-listen" type="button">▶ ESCUCHAR</button>
+            </p>
 
             <div class="ac-mic-row">
               <button id="ac-mic-btn" class="btn btn-primary" type="button">ACTIVAR MICRÓFONO</button>
               <button id="ac-train-btn" class="btn btn-ghost" type="button">ENTRENAR MI VOZ</button>
             </div>
             <p class="ac-hint" id="ac-mic-hint"></p>
+            <p class="ac-detect" id="ac-detect" aria-live="polite"></p>
 
             <button id="ac-play-btn" class="btn btn-primary btn-huge" type="button">JUGAR</button>
 
@@ -512,15 +515,15 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/starfield.js?v=20"></script>
-  <script src="js/audio.js?v=20"></script>
-  <script src="js/api.js?v=20"></script>
-  <script src="js/ranking.js?v=20"></script>
-  <script src="js/camera.js?v=20"></script>
-  <script src="js/voice.js?v=20"></script>
-  <script src="js/fruit-slash.js?v=20"></script>
-  <script src="js/space-nose.js?v=20"></script>
-  <script src="js/animal-crossing.js?v=20"></script>
-  <script src="js/app.js?v=20"></script>
+  <script src="js/starfield.js?v=25"></script>
+  <script src="js/audio.js?v=25"></script>
+  <script src="js/api.js?v=25"></script>
+  <script src="js/ranking.js?v=25"></script>
+  <script src="js/camera.js?v=25"></script>
+  <script src="js/voice.js?v=25"></script>
+  <script src="js/fruit-slash.js?v=25"></script>
+  <script src="js/space-nose.js?v=25"></script>
+  <script src="js/animal-crossing.js?v=25"></script>
+  <script src="js/app.js?v=25"></script>
 </body>
 </html>

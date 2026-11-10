@@ -162,7 +162,7 @@ const q = {
 };
 
 const GAMES = ['fruit-slash', 'space-nose', 'animal-crossing'];
-const ANIMALS = ['chicken', 'cow', 'pig', 'sheep', 'duck', 'rabbit'];
+const ANIMALS = ['chicken', 'cow', 'sheep', 'duck'];
 
 // ------------------------------------------------------------ Validación ---
 function cleanText(value, maxLen) {
