@@ -1,8 +1,8 @@
 /* ══════════════════════════════════════════════════════════
    ANIMAL CROSSING: ¡CRUZA LA AUTOPISTA!
    Juego 3 de PIXEL ARCADE.
-   El animal avanza UN CADAJO por cada sonido de animal reconocido
-   (control por voz real, sin teclado ni mouse).
+   La gallina avanza UN CASILLERO cada vez que el jugador dice
+   «AVANZA» (control por voz real, sin teclado ni mouse).
    ══════════════════════════════════════════════════════════ */
 window.AnimalCrossing = (function () {
   'use strict';
@@ -12,35 +12,29 @@ window.AnimalCrossing = (function () {
   const PLAYER_SCREEN_Y = H - 130;   // fila fija donde está el jugador
   const PLAYER_X = 450;
   const HOP_MS = 150;
-  const SPEED_LABEL = { chicken: 'pio pio', cow: 'muuu', sheep: 'bee bee', duck: 'cuac cuac' };
-
-  const ANIMAL_LIST = ['chicken', 'cow', 'sheep', 'duck'];
-  // Audios de referencia (los mismos que se usaron para entrenar el clasificador)
-  const CALL_SRC = {
-    cow: 'assets/sounds/cow.mp3',
-    sheep: 'assets/sounds/sheep.mp3',
-    duck: 'assets/sounds/duck.mp3',
-  };
+  const PLAYER_ANIMAL = 'chicken';   // la gallina es la protagonista
+  const CONTROL_WORD = 'AVANZA';
   const $ = (sel) => document.querySelector(sel);
-  const $$ = (sel) => [...document.querySelectorAll(sel)];
 
   // ── Estado ──────────────────────────────────────────────────────
   let canvas = null, ctx = null, stage = null;
   let setupEl = null, hudEl = null;
   let running = false, paused = false, over = false, started = false;
 
-  let selected = 'chicken';
   let playerRow = 0;          // fila absoluta del jugador
   let score = 0;
   let roadsCrossed = 0;
   let rows = new Map();       // índice absoluto -> fila
   let hop = null;             // { from, to, t0 }
-  let pendingHops = 0;        // saltos encolados (sonidos seguidos)
+  let pendingHops = 0;        // saltos encolados (comandos seguidos)
   let lastSound = '';
   let lastSoundAt = 0;
-  let flash = 0;              // destello al reconocer un sonido
+  let flash = 0;              // destello al reconocer el comando
   let deathAt = 0;
   let rngSeed = 12345;
+  let badgeFlashUntil = 0;    // cartel «¡AVANZA!» en pantalla
+  let detectUntil = 0;        // aviso de la pantalla de inicio
+  let lastHeardShown = '';
 
   function rnd() {
     rngSeed = (rngSeed * 1664525 + 1013904223) % 4294967296;
@@ -204,94 +198,137 @@ window.AnimalCrossing = (function () {
 
   // ── HUD (DOM) ──────────────────────────────────────────────────
   function updateHud() {
+    const now = performance.now();
     const s = $('#ac-hud-score');
     if (s) s.textContent = score;
-    const a = $('#ac-hud-animal');
-    if (a) a.textContent = (Voice.ANIMALS[selected] || {}).label || '';
+
+    const control = $('#ac-hud-animal');
+    if (control) control.textContent = CONTROL_WORD;
+
+    if (lastSound && lastSoundAt && now - lastSoundAt > 3500) lastSound = '';
     const snd = $('#ac-hud-sound');
     if (snd) snd.textContent = lastSound || '—';
+
+    const state = window.Voice ? Voice.getState() : 'off';
     const mic = $('#ac-hud-mic');
-    if (mic) mic.textContent = Voice.isActive() ? 'ACTIVO' : 'APAGADO';
+    if (mic) {
+      mic.textContent = state === 'off' ? 'APAGADO'
+        : state === 'error' ? 'ERROR'
+        : state === 'speech' ? 'TE ESCUCHO'
+        : state === 'recognized' ? '¡AVANZA!'
+        : 'ESCUCHANDO';
+    }
     const bar = $('#ac-mic-bar');
-    if (bar) bar.style.width = Math.round(clamp(Voice.getLevel(), 0, 1) * 100) + '%';
-  }
-
-  // ── Sonidos de referencia (los mismos que entrenan al clasificador) ──
-  let callAudio = null;
-  let chirpCtx = null;
-
-  function playCall(key) {
-    // Mientras suena el ejemplo silenciamos el reconocimiento: el micrófono
-    // escucharía el parlante y lo tomaría como si fuera el jugador.
-    Voice.suppress(3600);
-    if (CALL_SRC[key]) {
-      try {
-        if (callAudio) { callAudio.pause(); callAudio.currentTime = 0; }
-        callAudio = new Audio(CALL_SRC[key]);
-        callAudio.volume = 0.95;
-        callAudio.onended = () => Voice.suppress(400);
-        const p = callAudio.play();
-        if (p && p.catch) p.catch(() => { /* autoplay bloqueado */ });
-        return;
-      } catch (_) { /* sin audio: seguimos */ }
+    if (bar) {
+      const lvl = window.Voice ? clamp(Voice.getLevel(), 0, 1) : 0;
+      bar.style.width = Math.round(lvl * 100) + '%';
     }
-    chirp();
+
+    updateVoiceBadge(state);
+    updateListenRow(state);
+    updateHeard(now);
+    updateDetect(now);
   }
 
-  // «pio pio» sintetizado (la gallina no tiene audio de referencia)
-  function chirp() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!chirpCtx) chirpCtx = new AC();
-      if (chirpCtx.state === 'suspended') chirpCtx.resume();
-      const t0 = chirpCtx.currentTime;
-      for (let i = 0; i < 2; i++) {
-        const o = chirpCtx.createOscillator();
-        const g = chirpCtx.createGain();
-        const t = t0 + i * 0.22;
-        o.type = 'square';
-        o.frequency.setValueAtTime(1400, t);
-        o.frequency.exponentialRampToValueAtTime(2400, t + 0.06);
-        o.frequency.exponentialRampToValueAtTime(1100, t + 0.15);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
-        o.connect(g).connect(chirpCtx.destination);
-        o.start(t);
-        o.stop(t + 0.18);
-      }
-      setTimeout(() => Voice.suppress(400), 600);
-    } catch (_) { /* sin audio */ }
+  function updateVoiceBadge(state) {
+    const badge = $('#ac-voice-badge');
+    if (!badge) return;
+    if (performance.now() < badgeFlashUntil) return;
+    const textEl = $('#ac-voice-badge-text');
+    let text = 'MICRÓFONO APAGADO';
+    let cls = 'ac-voice-badge is-off';
+    if (state === 'starting' || state === 'listening') {
+      text = 'ESCUCHANDO…'; cls = 'ac-voice-badge is-on';
+    } else if (state === 'speech') {
+      text = 'TE ESCUCHO…'; cls = 'ac-voice-badge is-speech';
+    } else if (state === 'recognized') {
+      text = '¡AVANZA!'; cls = 'ac-voice-badge is-ok';
+    } else if (state === 'error') {
+      text = 'MICRÓFONO CON ERROR'; cls = 'ac-voice-badge is-error';
+    }
+    if (textEl && textEl.textContent !== text) textEl.textContent = text;
+    if (badge.className !== cls) badge.className = cls;
   }
 
-  // ── Voz → salto ────────────────────────────────────────────────
-  function onVoice(res) {
-    if (!res || !res.animal) return;
-    const label = (Voice.ANIMALS[res.animal] || {}).label || res.animal;
-    const pct = Math.round((res.confidence || 0) * 100);
+  function updateListenRow(state) {
+    const row = $('#ac-listen-row');
+    const text = $('#ac-listen-text');
+    if (!row || !text) return;
+    let label = 'MICRÓFONO APAGADO';
+    let cls = 'ac-listen-row is-off';
+    if (state === 'starting' || state === 'listening') {
+      label = 'ESCUCHANDO…'; cls = 'ac-listen-row is-on';
+    } else if (state === 'speech') {
+      label = 'TE ESCUCHO…'; cls = 'ac-listen-row is-speech';
+    } else if (state === 'recognized') {
+      label = '✓ ¡AVANZA!'; cls = 'ac-listen-row is-ok';
+    } else if (state === 'error') {
+      label = 'MICRÓFONO CON ERROR'; cls = 'ac-listen-row is-error';
+    }
+    if (text.textContent !== label) text.textContent = label;
+    if (row.className !== cls) row.className = cls;
+  }
+
+  function updateHeard(now) {
+    const el = $('#ac-heard');
+    if (!el) return;
+    const heard = window.Voice ? Voice.getLastHeard() : '';
+    const fresh = heard && window.Voice && Voice.getLastHeardAt
+      && now - Voice.getLastHeardAt() <= 6000;
+    const shown = fresh ? heard : '';
+    if (shown !== lastHeardShown) {
+      lastHeardShown = shown;
+      el.textContent = shown ? 'Escuché: «' + shown + '»' : 'Escuché: —';
+    }
+  }
+
+  function updateDetect(now) {
     const det = $('#ac-detect');
-    if (det) {
-      det.textContent = (res.animal === selected ? '✓ ' : '✗ ') + label + ' · ' + pct + '%';
-      det.className = 'ac-detect ' + (res.animal === selected ? 'is-ok' : 'is-bad');
+    if (!det) return;
+    if (detectUntil && now >= detectUntil) {
+      detectUntil = 0;
+      det.textContent = '';
+      det.className = 'ac-detect';
     }
-    if (res.animal === selected) {
-      lastSound = label + ' · ' + SPEED_LABEL[res.animal];
-      flash = 1;
-      doHop();
-      if (window.AudioSys) AudioSys.sfx.button();
-    } else {
-      lastSound = '¡' + label + '! (no es tu animal)';
-      if (window.AudioSys) AudioSys.sfx.bunkerHit();
-    }
+  }
+
+  function showDetect(text) {
+    const det = $('#ac-detect');
+    if (!det) return;
+    det.textContent = text;
+    det.className = 'ac-detect is-ok';
+    detectUntil = performance.now() + 2200;
+  }
+
+  // ── Voz → paso ─────────────────────────────────────────────────
+  // Un «avanza» = un casillero. «avanza, avanza» = dos pasos
+  // (la partida encola hasta 2 saltos para que se sienta continuo).
+  function onVoice(res) {
+    if (!res || res.command !== 'advance') return;
+    if (over || paused) return;
+    const n = Math.floor(Number(res.count));
+    if (!Number.isFinite(n) || n < 1) return;
+    const steps = clamp(n, 1, 2);
+    lastSound = CONTROL_WORD + (steps > 1 ? ' ×' + steps : '');
     lastSoundAt = performance.now();
+    flash = 1;
+    for (let i = 0; i < steps; i++) doHop();
+    if (window.AudioSys) AudioSys.sfx.button();
+
+    showDetect('✓ ¡AVANZA!' + (steps > 1 ? ' ×' + steps : ''));
+    badgeFlashUntil = performance.now() + 850;
+    const badge = $('#ac-voice-badge');
+    if (badge) badge.className = 'ac-voice-badge is-ok';
+    const badgeText = $('#ac-voice-badge-text');
+    if (badgeText) badgeText.textContent = '¡AVANZA!' + (steps > 1 ? ' ×' + steps : '');
     updateHud();
   }
 
   // ── Salto ───────────────────────────────────────────────────────
-  // Un sonido = un salto. Si llegan sonidos seguidos durante el salto,
-  // se encolan (hasta 2) para que "pio pio pio" avance tres casilleros.
+  // Un comando = un salto. Si llegan comandos seguidos durante el salto,
+  // se encolan (hasta 2) para que «avanza, avanza» avance dos casilleros.
   function doHop() {
-    if (over || !started) return;
+    if (over || !started || paused) return;
     if (hop) { pendingHops = Math.min(2, pendingHops + 1); return; }
     startHop();
   }
@@ -352,7 +389,7 @@ window.AnimalCrossing = (function () {
         game: 'animal-crossing',
         score,
         level: Math.max(1, roadsCrossed),   // el nivel enviado al servidor son las calles cruzadas
-        animal: selected,
+        animal: PLAYER_ANIMAL,
         label2: 'CALLES',
         stat2: roadsCrossed,
         label3: 'RÉCORD',
@@ -401,7 +438,7 @@ window.AnimalCrossing = (function () {
       frame = p < 0.5 ? 1 : 2;
       py -= Math.sin(p * Math.PI) * 26;
     }
-    drawAnimal(ctx, selected, PLAYER_X, py + 18, 2, frame);
+    drawAnimal(ctx, PLAYER_ANIMAL, PLAYER_X, py + 18, 2, frame);
 
     // Destello al reconocer un sonido
     if (flash > 0) {
@@ -469,7 +506,7 @@ window.AnimalCrossing = (function () {
     const t = now / 1000;
     const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016);
     lastT = now;
-    if (paused || !started) { render(t); return; }
+    if (paused || !started) { updateHud(); render(t); return; }
 
     // Salto en curso: al terminar, sigue con los saltos encolados
     if (hop) {
@@ -515,48 +552,26 @@ window.AnimalCrossing = (function () {
     setupEl = $('#ac-setup');
     bestScore = getBest();
 
-    // Miniaturas de animales en la selección
-    const picker = $('#ac-animals');
-    if (picker) {
-      picker.innerHTML = ANIMAL_LIST.map((key) => `
-        <button type="button" class="ac-animal${key === selected ? ' is-active' : ''}" data-animal="${key}">
-          <canvas class="ac-animal-art" width="32" height="32" data-art="${key}"></canvas>
-          <span class="ac-animal-name">${(Voice.ANIMALS[key] || {}).label || key}</span>
-          <span class="ac-animal-call">"${SPEED_LABEL[key]}"</span>
-        </button>`).join('');
-      $$('#ac-animals .ac-animal').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          selected = btn.dataset.animal;
-          $$('#ac-animals .ac-animal').forEach((b) => b.classList.toggle('is-active', b === btn));
-          updateHud();
-          const callEl = $('#ac-call');
-          if (callEl) callEl.textContent = SPEED_LABEL[selected];
-          const det = $('#ac-detect');
-          if (det) { det.textContent = ''; det.className = 'ac-detect'; }
-          Voice.setTarget(null);   // en la prueba de voz detectamos cualquier animal
-          playCall(selected);
-        });
-      });
-      // pintar miniaturas
-      $$('#ac-animals canvas').forEach((cv) => {
-        const g = cv.getContext('2d');
-        g.imageSmoothingEnabled = false;
-        drawAnimal(g, cv.dataset.art, 16, 16, 1, 0);
-      });
+    // Gallina grande en la pantalla de inicio (mismo sprite que en el juego)
+    const hero = $('#ac-hero');
+    if (hero) {
+      const g = hero.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      drawAnimal(g, PLAYER_ANIMAL, 36, 40, 2, 0);
     }
 
     $('#ac-mic-btn')?.addEventListener('click', toggleMic);
     $('#ac-play-btn')?.addEventListener('click', startRun);
-    $('#ac-train-btn')?.addEventListener('click', trainVoice);
-    $('#ac-listen')?.addEventListener('click', () => playCall(selected));
     return true;
   }
 
   async function toggleMic() {
     const btn = $('#ac-mic-btn');
-    if (Voice.isActive()) {
+    const hint = $('#ac-mic-hint');
+    if (window.Voice && Voice.isActive()) {
       Voice.stop();
       if (btn) btn.textContent = 'ACTIVAR MICRÓFONO';
+      if (hint) hint.textContent = 'Micrófono apagado.';
       updateHud();
       return;
     }
@@ -564,11 +579,9 @@ window.AnimalCrossing = (function () {
       if (btn) { btn.disabled = true; btn.textContent = 'ACTIVANDO…'; }
       await Voice.start(onVoice);
       if (btn) btn.textContent = 'MICRÓFONO ACTIVO';
-      const hint = $('#ac-mic-hint');
-      if (hint) hint.textContent = 'Hablá fuerte y claro: el juego reconoce tu voz.';
+      if (hint) hint.textContent = 'Decí «AVANZA» para que la gallina avance.';
       loadBoard();
     } catch (err) {
-      const hint = $('#ac-mic-hint');
       if (hint) hint.textContent = (err && err.friendly) || Voice.describeError(err);
       if (btn) btn.textContent = 'ACTIVAR MICRÓFONO';
     } finally {
@@ -576,39 +589,32 @@ window.AnimalCrossing = (function () {
     }
   }
 
-  let training = false;
-
-  function trainVoice() {
-    const hint = $('#ac-mic-hint');
-    const btn = $('#ac-train-btn');
-    if (!Voice.isActive()) { if (hint) hint.textContent = 'Activá el micrófono primero.'; return; }
-    const label = (Voice.ANIMALS[selected] || {}).label || selected;
-
-    if (!training) {
-      Voice.trainStart(selected);
-      training = true;
-      if (btn) btn.textContent = 'GUARDAR MI VOZ';
-      if (hint) hint.textContent = 'Escuchá el ejemplo y hacé "' + SPEED_LABEL[selected] + '" 2 o 3 veces. Después tocá GUARDAR MI VOZ.';
-      return;
-    }
-
-    training = false;
-    const count = Voice.getTrainingCount();
-    const tpl = Voice.trainStop();
-    if (btn) btn.textContent = 'ENTRENAR MI VOZ';
-    if (tpl) {
-      if (hint) hint.textContent = '¡Listo! Voz entrenada para ' + label + ' (' + count + ' muestra' + (count === 1 ? '' : 's') + ').';
-      const det = $('#ac-detect');
-      if (det) { det.textContent = '✓ ' + label + ' entrenada'; det.className = 'ac-detect is-ok'; }
-    } else if (hint) {
-      hint.textContent = 'No se escuchó ningún sonido. Probá de nuevo con el micrófono activo.';
+  // Activa el reconocimiento sin que el jugador tenga que tocar otro botón.
+  async function ensureVoice() {
+    if (!window.Voice) return false;
+    if (Voice.isActive()) return true;
+    try {
+      await Voice.start(onVoice);
+      const btn = $('#ac-mic-btn');
+      if (btn) btn.textContent = 'MICRÓFONO ACTIVO';
+      const hint = $('#ac-mic-hint');
+      if (hint) hint.textContent = 'Decí «AVANZA» para que la gallina avance.';
+      return true;
+    } catch (err) {
+      if (err && err.name === 'stopped') return false;
+      const hint = $('#ac-mic-hint');
+      if (hint) hint.textContent = (err && err.friendly) || Voice.describeError(err);
+      const btn = $('#ac-mic-btn');
+      if (btn) btn.textContent = 'ACTIVAR MICRÓFONO';
+      return false;
     }
   }
 
   async function startRun() {
-    if (!Voice.isActive()) {
+    const micOk = await ensureVoice();
+    if (!micOk) {
       const hint = $('#ac-mic-hint');
-      if (hint) hint.textContent = 'Primero activá el micrófono.';
+      if (hint) hint.textContent = 'El control es por voz: activá el micrófono y decí «AVANZA».';
       return;
     }
     // nombre del jugador
@@ -623,7 +629,6 @@ window.AnimalCrossing = (function () {
     }
     onGameOverCb = onGameOverCb; // se conserva el callback registrado por app.js
 
-    Voice.setTarget(selected);   // detección temprana enfocada en el animal elegido
     setupEl?.classList.add('hidden');
     started = true;
     over = false;
@@ -632,6 +637,11 @@ window.AnimalCrossing = (function () {
     roadsCrossed = 0;
     playerRow = 0;
     hop = null;
+    pendingHops = 0;
+    lastSound = '';
+    lastSoundAt = 0;
+    badgeFlashUntil = 0;
+    detectUntil = 0;
     rows = new Map();
     rngSeed = (Date.now() & 0x7fffffff) || 12345;
     ensureRows();
@@ -661,9 +671,17 @@ window.AnimalCrossing = (function () {
     setupEl?.classList.remove('hidden');
     started = false;
     over = false;
+    paused = false;
     score = 0;
     roadsCrossed = 0;
     playerRow = 0;
+    hop = null;
+    pendingHops = 0;
+    lastSound = '';
+    lastSoundAt = 0;
+    badgeFlashUntil = 0;
+    detectUntil = 0;
+    lastHeardShown = '';
     rows = new Map();
     rngSeed = (Date.now() & 0x7fffffff) || 12345;
     ensureRows();
@@ -679,23 +697,28 @@ window.AnimalCrossing = (function () {
     running = true;
     lastT = performance.now();
     requestAnimationFrame(loop);
+    // El overlay se abre con un clic del jugador: aprovechamos para pedir
+    // el micrófono y empezar a escuchar sin pasos extra.
+    ensureVoice();
   }
 
   function close() {
     running = false;
     started = false;
-    training = false;
-    Voice.setTarget(null);
-    Voice.stop();
-    if (callAudio) { try { callAudio.pause(); } catch (_) { /* ya detenido */ } callAudio = null; }
+    over = false;
+    if (window.Voice) Voice.stop();
+    badgeFlashUntil = 0;
+    detectUntil = 0;
+    lastSound = '';
+    lastSoundAt = 0;
+    lastHeardShown = '';
     const btn = $('#ac-mic-btn');
     if (btn) btn.textContent = 'ACTIVAR MICRÓFONO';
-    const trainBtn = $('#ac-train-btn');
-    if (trainBtn) trainBtn.textContent = 'ENTRENAR MI VOZ';
     const hint = $('#ac-mic-hint');
     if (hint) hint.textContent = '';
     const det = $('#ac-detect');
     if (det) { det.textContent = ''; det.className = 'ac-detect'; }
+    updateHud();
   }
 
   function setPaused(v) {
@@ -708,7 +731,9 @@ window.AnimalCrossing = (function () {
   function togglePause() { setPaused(!paused); }
 
   function restart() {
-    score = 0; roadsCrossed = 0; playerRow = 0; hop = null; over = false; paused = false;
+    score = 0; roadsCrossed = 0; playerRow = 0; hop = null; pendingHops = 0;
+    over = false; paused = false;
+    lastSound = ''; lastSoundAt = 0; badgeFlashUntil = 0; detectUntil = 0;
     rows = new Map();
     rngSeed = (Date.now() & 0x7fffffff) || 999;
     ensureRows();
@@ -721,5 +746,17 @@ window.AnimalCrossing = (function () {
     onGameOver(cb) { onGameOverCb = cb; },
     getScore() { return score; },
     isStarted() { return started; },
+    // Hook interno para verificar la lógica sin navegador.
+    _debug: {
+      onVoice,
+      start() {
+        started = true; over = false; paused = false;
+        score = 0; roadsCrossed = 0; playerRow = 0;
+        hop = null; pendingHops = 0;
+        rows = new Map();
+        ensureRows();
+      },
+      state() { return { score, playerRow, pendingHops, started, over, paused, hop: !!hop }; },
+    },
   };
 })();

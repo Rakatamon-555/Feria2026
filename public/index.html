@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=25" />
+  <link rel="stylesheet" href="css/style.css?v=27" />
 </head>
 <body>
 
@@ -258,10 +258,10 @@
             </div>
             <div class="card-body">
               <h3 class="card-title">ANIMAL CROSSING</h3>
-              <p class="card-tagline">¡CRUZA LA AUTOPISTA! Saltás un casillero por cada sonido de animal que hacés con la voz: pio pio, muuu, bee bee, cuac cuac.</p>
+              <p class="card-tagline">¡CRUZA LA AUTOPISTA! Decí «AVANZA» y la gallina da un paso. Repetí la palabra para cruzar más rápido.</p>
               <ul class="card-meta">
                 <li><span>MODO</span>Autopista infinita</li>
-                <li><span>CONTROLES</span>Tu voz (micrófono)</li>
+                <li><span>CONTROLES</span>Tu voz: decí «AVANZA»</li>
                 <li><span>PELIGRO</span>Los vehículos no frenan</li>
               </ul>
               <div class="card-best">MEJOR MARCA: <strong id="card-best-ac">—</strong></div>
@@ -433,13 +433,17 @@
         <canvas id="ac-canvas" width="900" height="620"></canvas>
         <div class="hud hud-ac">
           <div class="hud-item"><span class="hud-label">PUNTOS</span><span class="hud-value" id="ac-hud-score">0</span></div>
-          <div class="hud-item"><span class="hud-label">ANIMAL</span><span class="hud-value" id="ac-hud-animal">—</span></div>
+          <div class="hud-item"><span class="hud-label">CONTROL</span><span class="hud-value" id="ac-hud-animal">AVANZA</span></div>
           <div class="hud-item">
             <span class="hud-label">MICRÓFONO</span>
             <span class="hud-value" id="ac-hud-mic">APAGADO</span>
             <span class="ac-meter"><span class="ac-meter-bar" id="ac-mic-bar"></span></span>
           </div>
-          <div class="hud-item"><span class="hud-label">SONIDO</span><span class="hud-value hud-sound" id="ac-hud-sound">—</span></div>
+          <div class="hud-item"><span class="hud-label">RECONOCIDO</span><span class="hud-value hud-sound" id="ac-hud-sound">—</span></div>
+        </div>
+        <div class="ac-voice-badge is-off" id="ac-voice-badge" aria-live="polite">
+          <span class="ac-voice-dot" aria-hidden="true"></span>
+          <span id="ac-voice-badge-text">MICRÓFONO APAGADO</span>
         </div>
         <div class="stage-banner hidden" id="ac-banner"></div>
         <div class="pause-veil hidden" id="ac-pause">
@@ -454,22 +458,26 @@
             <p class="ac-kicker">FERIA DE INFORMÁTICA 2026</p>
             <h2 class="ac-title">ANIMAL CROSSING</h2>
             <p class="ac-sub">¡CRUZA LA AUTOPISTA!</p>
-            <p class="ac-desc">Cada vez que hagas el sonido de tu animal, avanza un casillero. Cuidado con los vehículos.</p>
+            <p class="ac-desc">Decí <strong>AVANZA</strong> y la gallina da un paso. Cada palabra = un casillero. Cuidado con los vehículos.</p>
 
             <label class="ac-field">
               <span>NOMBRE DEL JUGADOR</span>
               <input id="ac-name" type="text" maxlength="60" placeholder="Tu nombre completo" />
             </label>
 
-            <p class="ac-label">ELEGÍ TU ANIMAL</p>
-            <div class="ac-animals" id="ac-animals"></div>
-            <p class="ac-call">Tu sonido: <strong id="ac-call">pio pio</strong>
-              <button id="ac-listen" class="btn btn-ghost btn-listen" type="button">▶ ESCUCHAR</button>
-            </p>
+            <div class="ac-voice-card">
+              <canvas class="ac-hero-art" id="ac-hero" width="64" height="64" aria-hidden="true"></canvas>
+              <p class="ac-voice-word">DECÍ <strong>AVANZA</strong></p>
+              <p class="ac-voice-tip">Un «avanza» = un paso. Repetí «avanza, avanza» para avanzar dos casilleros.</p>
+              <div class="ac-listen-row is-off" id="ac-listen-row">
+                <span class="ac-listen-dot" aria-hidden="true"></span>
+                <span id="ac-listen-text">MICRÓFONO APAGADO</span>
+              </div>
+              <p class="ac-heard" id="ac-heard">Escuché: —</p>
+            </div>
 
             <div class="ac-mic-row">
               <button id="ac-mic-btn" class="btn btn-primary" type="button">ACTIVAR MICRÓFONO</button>
-              <button id="ac-train-btn" class="btn btn-ghost" type="button">ENTRENAR MI VOZ</button>
             </div>
             <p class="ac-hint" id="ac-mic-hint"></p>
             <p class="ac-detect" id="ac-detect" aria-live="polite"></p>
@@ -515,15 +523,15 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/starfield.js?v=25"></script>
-  <script src="js/audio.js?v=25"></script>
-  <script src="js/api.js?v=25"></script>
-  <script src="js/ranking.js?v=25"></script>
-  <script src="js/camera.js?v=25"></script>
-  <script src="js/voice.js?v=25"></script>
-  <script src="js/fruit-slash.js?v=25"></script>
-  <script src="js/space-nose.js?v=25"></script>
-  <script src="js/animal-crossing.js?v=25"></script>
-  <script src="js/app.js?v=25"></script>
+  <script src="js/starfield.js?v=27"></script>
+  <script src="js/audio.js?v=27"></script>
+  <script src="js/api.js?v=27"></script>
+  <script src="js/ranking.js?v=27"></script>
+  <script src="js/camera.js?v=27"></script>
+  <script src="js/voice.js?v=27"></script>
+  <script src="js/fruit-slash.js?v=27"></script>
+  <script src="js/space-nose.js?v=27"></script>
+  <script src="js/animal-crossing.js?v=27"></script>
+  <script src="js/app.js?v=27"></script>
 </body>
 </html>

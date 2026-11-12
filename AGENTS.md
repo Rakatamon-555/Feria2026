@@ -17,11 +17,11 @@
 | `public/index.html` | Registro, home, ranking, overlays de juegos y modal de cámara |
 | `public/js/app.js` | Sesión, navegación, modal de permiso, inicio/cierre de juegos y `game over` |
 | `public/js/camera.js` | Único dueño de `getUserMedia`, MediaPipe, vista previa y detención del stream |
-| `public/js/voice.js` | Único dueño de `getUserMedia` de audio: análisis espectral y clasificador de sonidos animales |
-| `public/assets/sounds/` | Audios de referencia (vaca, oveja, pato) que afinan el clasificador y se reproducen con «ESCUCHAR» |
+| `public/js/voice.js` | Único dueño del micrófono: reconocimiento de la palabra «AVANZA» con la Web Speech API (escucha continua, deduplicación y enfriamiento) |
+| `public/assets/sounds/` | Audios de referencia legados (vaca, oveja, pato); ya no se usan ni se referencian |
 | `public/js/fruit-slash.js` | Juego de dedos; expone `init/start/stop/setPaused/togglePause/isPaused` |
 | `public/js/space-nose.js` | Juego de nariz; expone la misma interfaz que `FruitSlash` |
-| `public/js/animal-crossing.js` | Juego de voz; misma interfaz + `open/restart/onGameOver` |
+| `public/js/animal-crossing.js` | Juego de voz «AVANZA»; misma interfaz + `open/restart/onGameOver` |
 | `public/js/api.js`, `ranking.js`, `audio.js` | Cliente REST, ranking/récords, música y efectos |
 | `public/assets/` | Arte runtime seleccionado |
 | `public/models/`, `public/vendor/tasks-vision/` | Modelos y runtime MediaPipe locales |
@@ -32,6 +32,8 @@
 - El orden de `<script>` en `index.html` es intencional: no reorganizar sin revisar dependencias. `app.js` va último.
 - No sustituir MediaPipe ni los modelos locales por CDN.
 - La cámara es obligatoria en Fruit Slash y Space Nose; el micrófono es obligatorio en Animal Crossing. No agregar controles alternativos de mouse o teclado.
+- Animal Crossing se controla **solo con la palabra «AVANZA»** (Web Speech API). La gallina da un paso por comando; no reintroducir clasificadores de sonidos, selector de animales ni audios de entrenamiento.
+- La voz exige Chrome/Edge, contexto seguro (`localhost` o HTTPS) e internet; en navegadores sin `SpeechRecognition` debe mostrarse un error claro y no dejar jugar.
 - No grabar, almacenar ni transmitir frames; `camera.js` y `voice.js` son los únicos lugares que manipulan los streams y deben detenerlos al salir o al `game over`.
 - El flujo de cada juego es fijo: modal de permiso → calibración obligatoria → partida.
 - `app.js` orquesta `CameraSys`, `Voice`, `FruitSlash`, `SpaceNose` y `AnimalCrossing`; no duplicar ese flujo dentro de los juegos.

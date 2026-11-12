@@ -1,9 +1,9 @@
 # PIXEL ARCADE
 
 Máquina recreativa retro (años 80/90) hecha para la **Feria de Informática**.
-Los estudiantes se registran, juegan dos títulos originales **controlados por la
-cámara web mediante movimientos reales** y compiten en un **ranking general
-compartido** entre todos los dispositivos de la red.
+Los estudiantes se registran, juegan tres títulos originales **controlados con la
+cámara web y la voz** y compiten en un **ranking general compartido** entre todos
+los dispositivos de la red.
 
 Estética: pixel art · neón · CRT · tipografía *Press Start 2P* · sonido 8 bits.
 
@@ -13,7 +13,7 @@ Estética: pixel art · neón · CRT · tipografía *Press Start 2P* · sonido 8
 |---|---|---|
 | **FRUIT SLASH** | **Dedo índice** frente a la cámara (MediaPipe Hand Landmarker) | Cortá frutas que saltan por el aire. Esquivá las bombas (−1 vida). 75 segundos, niveles progresivos y combos. |
 | **SPACE NOSE** | **Nariz** para mover la nave + **disparo automático** (MediaPipe Face Landmarker) | Shooter de oleadas estilo Space Invaders: 4 filas de invasores, **edificios de fábrica destruibles** que defendés, OVNI con puntaje bonus. El cañón dispara solo: concentrate en pilotar. |
-| **ANIMAL CROSSING** | **La voz** (micrófono): el sonido del animal hace avanzar al personaje | ¡CRUZA LA AUTOPISTA! Un sonido = un salto. Elegí entre 4 animales, esquivá autos, camiones, bondis y motos. |
+| **ANIMAL CROSSING** | **La voz** (micrófono): decí **«AVANZA»** y la gallina da un paso | ¡CRUZA LA AUTOPISTA! Una palabra = un casillero. Esquivá autos, camiones, bondis y motos. |
 
 **La cámara es obligatoria** en Fruit Slash y Space Nose; **el micrófono es
 obligatorio** en Animal Crossing. No existen controles alternativos de mouse o
@@ -25,11 +25,14 @@ y sin almacenar ni grabar imágenes, videos ni audio del jugador.
 
 - **Node.js 18 o superior** (probado con Node 24). Sin dependencias nativas:
   la base SQLite usa el módulo integrado `node:sqlite`.
-- **Una webcam** por cabina/puesto de juego.
-- **Contexto seguro para la cámara**: `localhost` o **HTTPS**.
+- **Una webcam** por cabina/puesto de juego y **un micrófono** para Animal Crossing.
+- **Contexto seguro para cámara y micrófono**: `localhost` o **HTTPS**.
   - En la misma PC donde corre el servidor: `http://localhost:3000` funciona perfecto.
   - Desde otros dispositivos de la red (tablets/celulares/otras PCs): hace falta
     HTTPS (ver más abajo) o el flag de Chrome `#unsafely-treat-insecure-origin-as-secure`.
+- **Navegador para el control por voz**: Google Chrome o Microsoft Edge
+  (usan la Web Speech API). Firefox y Safari no lo soportan y el juego lo avisa.
+  El reconocimiento de voz del navegador **requiere conexión a internet**.
 
 ## Instalación y ejecución
 
@@ -115,48 +118,38 @@ de certificado: **Avanzado → Continuar**. La cámara funcionará igualmente.
 
 ### ANIMAL CROSSING — control por voz (micrófono)
 
-No se transcriben palabras: se **clasifica el timbre** del sonido emitido.
+El control es **exclusivamente por voz**: la gallina avanza un casillero cada
+vez que el jugador dice **«AVANZA»**. No hay teclado, mouse, botones ni flechas
+para moverse.
 
-| Animal | Sonido de control | Referencia |
-|---|---|---|
-| 🐔 Gallina | «pio pio» | chirrido agudo, corto y repetido |
-| 🐄 Vaca | «muuu» | mugido grave, largo y continuo |
-| 🐑 Oveja | «bee bee» | balido áspero y sostenido |
-| 🦆 Pato | «cuac cuac» | graznido corto, repetido |
-
-Los sonidos de referencia de vaca, oveja y pato están en
-`public/assets/sounds/` y se pueden escuchar desde la pantalla de inicio
-(botón **▶ ESCUCHAR**). El clasificador se calibró midiendo esos audios:
-
-| Sonido | Duración | f0 | ZCR | Pico espectral |
-|---|---|---|---|---|
-| Vaca | 1,84 s | 136 Hz | 0,045 | 330-420 Hz |
-| Oveja | 1,02 s | 247 Hz | 0,104 | 2,9-4,7 kHz |
-| Pato | 0,22 s | 134 Hz | 0,062 | 1,2-1,9 kHz |
-
-- **Un sonido reconocido = el animal avanza un casillero.** Los sonidos
-  seguidos ("pio pio pio") se encolan: cada sílaba es un salto.
-- **Cómo se reconoce**: por cuadro de audio se extraen la frecuencia
-  fundamental (autocorrelación), 16 bandas espectrales log, el centroide
-  espectral, la tasa de cruces por cero, la duración y el número de ráfagas.
-  La forma espectral se compara con la firma de cada animal **normalizada por
-  tono**, así una imitación humana más aguda o más grave sigue coincidiendo en
-  timbre. La detección es **temprana**: el juego reacciona ~30 ms después de
-  empezar el sonido, sin esperar a que el jugador termine de hablar.
-- **Se rechaza el ruido ambiente**: umbral de energía sobre el piso de ruido
-  adaptativo + voicing/aspereza mínima + margen mínimo entre candidatos.
-- **Al reproducir el ejemplo se silencia el reconocimiento**, para que el
-  micrófono no confunda el parlante con el jugador.
-- **"ENTRENAR MI VOZ"**: el jugador hace su sonido 2 o 3 veces y el juego arma
-  una plantilla propia (se guarda en `localStorage`) para reconocerse con
-  máxima precisión. Recomendado para la feria.
-- **Prueba en vivo**: en la pantalla de inicio, al activar el micrófono se
-  muestra qué animal se detectó y con qué confianza (✓/✗) antes de jugar.
+- **Un «avanza» = un paso.** Si el jugador no habla, la gallina se queda quieta.
+- **«Avanza, avanza» = dos pasos.** La partida encola hasta dos saltos seguidos
+  para que el cruce se sienta continuo; una sola palabra nunca dispara
+  movimientos repetidos o descontrolados (deduplicación por resultado +
+  enfriamiento de 280 ms).
+- **Reconocimiento en tiempo real**: se usa la **Web Speech API** del navegador
+  (`SpeechRecognition` / `webkitSpeechRecognition`) en modo continuo con
+  resultados intermedios, así reacciona mientras el jugador habla, sin botones
+  durante la partida. El micrófono se activa solo al abrir el juego (o con el
+  botón **ACTIVAR MICRÓFONO**) y se apaga al salir o en GAME OVER.
+- **Variantes aceptadas**: `avanza`, `avanzar`, `avanzate` (con o sin acento),
+  y se ignoran negaciones como «no avanza». Si el transcriptor separa la
+  palabra («a vanza»), también se reconoce.
+- **Idioma**: español (`es-AR` con respaldo automático a `es-ES`).
+- **Indicadores en pantalla**: el HUD y el cartel del micrófono muestran
+  `ESCUCHANDO…`, `TE ESCUCHO…` o `¡AVANZA!` según el estado, además de la
+  última frase transcripta.
+- **Requisitos**: Google Chrome o Microsoft Edge, contexto seguro
+  (`localhost` o HTTPS) y **conexión a internet** (el reconocimiento usa el
+  servicio de voz del navegador). Firefox/Safari muestran un error claro y no
+  permiten jugar.
 - **Puntuación**: +1 por casillero, +10 por calle cruzada completa. Se guarda
-  en la tabla de juego con el animal usado y aparece en el ranking general y
-  en la pestaña ANIMAL CROSSING.
-- **Privacidad del audio**: los frames del micrófono se analizan en memoria y
-  se descartan; no se graba ni se envía audio a ningún servidor.
+  con el animal `chicken` (compatibilidad con partidas viejas) y aparece en el
+  ranking general y en la pestaña ANIMAL CROSSING.
+- **Privacidad del audio**: el audio lo procesa el servicio de reconocimiento
+  del navegador; la app no graba, no almacena ni envía audio a su propio
+  servidor. Los audios de referencia de `public/assets/sounds/` son legado y ya
+  no se usan.
 
 ### Privacidad (garantías del sistema)
 - **No se graba, almacena ni transmite ningún frame, imagen o video.**
@@ -205,10 +198,10 @@ la **migra sola** a `space-nose` al arrancar.
 │  │  ├─ api.js           # Cliente de la API
 │  │  ├─ ranking.js       # Ranking y Salón de la Fama
 │  │  ├─ camera.js        # Cámara: permiso, MediaPipe, vista previa espejada
-│  │  ├─ voice.js         # Micrófono: análisis espectral y clasificador de sonidos
+│  │  ├─ voice.js         # Micrófono: reconocimiento de voz «AVANZA» (Web Speech API)
 │  │  ├─ fruit-slash.js   # Juego 1 (dedo índice)
 │  │  ├─ space-nose.js    # Juego 2 (nariz + disparo automático)
-│  │  ├─ animal-crossing.js# Juego 3 (voz + autopista)
+│  │  ├─ animal-crossing.js# Juego 3 (voz «AVANZA» + autopista)
 │  │  └─ app.js           # Sesión, navegación, flujo cámara → calibración → juego
 │  ├─ models/             # Modelos MediaPipe LOCALES (sin CDN)
 │  │  ├─ hand_landmarker.task
