@@ -19,10 +19,11 @@ window.Voice = (function () {
   const CONTROL_WORD = 'AVANZA';
   const DEFAULT_LANG = 'es-AR';
   const FALLBACK_LANG = 'es-ES';
-  const COOLDOWN_MS = 280;      // separación mínima entre comandos distintos
+  const COOLDOWN_MS = 140;      // separación mínima entre comandos distintos
   const MAX_STEPS = 2;          // «avanza avanza» = 2 pasos como máximo
+  const PARTIAL_MIN = 4;        // «avan…» ya cuenta (respuesta inmediata)
   const START_TIMEOUT_MS = 8000;
-  const RESTART_MS = 250;
+  const RESTART_MS = 80;
   const RETRY_MS = 1200;
 
   // Etiquetas usadas por el ranking (incluye animales de partidas viejas).
@@ -74,9 +75,19 @@ window.Voice = (function () {
     for (let i = 0; i < tokens.length; i++) {
       const prev = tokens[i - 1];
       if (prev && NEGATIONS.has(prev)) continue;
-      if (TRIGGERS.has(tokens[i])) { count++; continue; }
+      const token = tokens[i];
+      const isLast = i === tokens.length - 1;
+      if (TRIGGERS.has(token)) { count++; continue; }
+      // Respuesta inmediata: el transcriptor entrega la palabra a medias
+      // («avan», «avanz») mientras el jugador todavía la está diciendo.
+      // Solo vale para el último token, que es el que está en curso.
+      if (isLast && token.length >= PARTIAL_MIN
+        && token !== 'avanza' && 'avanza'.startsWith(token)) {
+        count++;
+        continue;
+      }
       // El reconocedor a veces separa «a vanza»: unimos dos tokens.
-      if (i + 1 < tokens.length && TRIGGERS.has(tokens[i] + tokens[i + 1])) {
+      if (i + 1 < tokens.length && TRIGGERS.has(token + tokens[i + 1])) {
         count++;
         i++;
       }

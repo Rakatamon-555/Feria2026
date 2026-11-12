@@ -126,11 +126,15 @@ para moverse.
 - **«Avanza, avanza» = dos pasos.** La partida encola hasta dos saltos seguidos
   para que el cruce se sienta continuo; una sola palabra nunca dispara
   movimientos repetidos o descontrolados (deduplicación por resultado +
-  enfriamiento de 280 ms).
+  enfriamiento de 140 ms).
+- **Reacción inmediata**: se dispara apenas el transcriptor entrega la palabra,
+  incluso a medias («avan…», «avanz…»), sin esperar a que el jugador termine de
+  decirla ni a que haya silencio. Al terminar la frase no se repite el paso.
 - **Reconocimiento en tiempo real**: se usa la **Web Speech API** del navegador
   (`SpeechRecognition` / `webkitSpeechRecognition`) en modo continuo con
   resultados intermedios, así reacciona mientras el jugador habla, sin botones
-  durante la partida. El micrófono se activa solo al abrir el juego (o con el
+  durante la partida. Si el navegador corta la escucha por silencio, se
+  reinicia en 80 ms. El micrófono se activa solo al abrir el juego (o con el
   botón **ACTIVAR MICRÓFONO**) y se apaga al salir o en GAME OVER.
 - **Variantes aceptadas**: `avanza`, `avanzar`, `avanzate` (con o sin acento),
   y se ignoran negaciones como «no avanza». Si el transcriptor separa la
