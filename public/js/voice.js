@@ -19,11 +19,11 @@ window.Voice = (function () {
   const CONTROL_WORD = 'AVANZA';
   const DEFAULT_LANG = 'es-AR';
   const FALLBACK_LANG = 'es-ES';
-  const COOLDOWN_MS = 140;      // separación mínima entre comandos distintos
+  const COOLDOWN_MS = 90;       // separación mínima entre comandos distintos
   const MAX_STEPS = 2;          // «avanza avanza» = 2 pasos como máximo
-  const PARTIAL_MIN = 4;        // «avan…» ya cuenta (respuesta inmediata)
+  const PARTIAL_MIN = 3;        // «ava…» ya cuenta (respuesta inmediata)
   const START_TIMEOUT_MS = 8000;
-  const RESTART_MS = 80;
+  const RESTART_MS = 0;         // reanuda la escucha en el acto
   const RETRY_MS = 1200;
 
   // Etiquetas usadas por el ranking (incluye animales de partidas viejas).
@@ -148,6 +148,28 @@ window.Voice = (function () {
     else waiter.reject(err || makeError('start-failed', 'No se pudo iniciar el reconocimiento.'));
   }
 
+  // ── Reconocimiento local (cuando el navegador lo soporta) ───────
+  // Chrome puede procesar el audio en el propio equipo en vez de mandarlo
+  // al servicio en la nube. Eso recorta la latencia de forma notoria.
+  // Si no está disponible, seguimos con el servicio normal.
+  let localState = 'unknown';   // unknown | ready | no
+
+  async function probeOnDevice() {
+    if (localState !== 'unknown') return localState === 'ready';
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR || typeof SR.available !== 'function') {
+      localState = 'no';
+      return false;
+    }
+    try {
+      const status = await SR.available({ langs: [lang], processLocally: true });
+      localState = status === 'available' ? 'ready' : 'no';
+    } catch (_) {
+      localState = 'no';
+    }
+    return localState === 'ready';
+  }
+
   function createRecognition() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const rec = new SR();
@@ -155,6 +177,9 @@ window.Voice = (function () {
     rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
+    if (localState === 'ready') {
+      try { rec.processLocally = true; } catch (_) { /* sin soporte */ }
+    }
 
     rec.onstart = () => {
       listening = true;
@@ -186,7 +211,12 @@ window.Voice = (function () {
         if (!recognition) createRecognition();
         recognition.start();
       } catch (err) {
-        if (err && err.name === 'InvalidStateError') return; // ya está escuchando
+        if (err && err.name === 'InvalidStateError') {
+          // Todavía se está cerrando: reintentamos en el próximo tick para
+          // no quedarnos sordos, salvo que ya esté escuchando.
+          if (!listening) scheduleRestart(20);
+          return;
+        }
         lastError = describeError(err);
         scheduleRestart(RETRY_MS);
       }
@@ -203,6 +233,15 @@ window.Voice = (function () {
   function handleError(event) {
     const code = (event && event.error) || 'unknown';
     if (code === 'no-speech' || code === 'aborted') return;
+
+    // Si el modo local falla, volvemos al servicio en la nube sin cortar
+    // el juego: la optimización nunca debe dejar al jugador sin micrófono.
+    if (localState === 'ready') {
+      localState = 'no';
+      destroyRecognition();
+      scheduleRestart(0);
+      return;
+    }
 
     if (code === 'language-not-supported' && lang !== FALLBACK_LANG) {
       lang = FALLBACK_LANG;
@@ -296,20 +335,40 @@ window.Voice = (function () {
   }
 
   // ── API pública ─────────────────────────────────────────────────
+  // Un solo arranque a la vez: si dos pantallas piden el micrófono
+  // (abrir el juego y tocar JUGAR), comparten la misma promesa.
+  let startPromise = null;
+
   function start(cb) {
     if (cb) callback = cb;
+    if (startPromise) return startPromise;
     if (running && !startWaiter) return Promise.resolve(true);
     if (startWaiter) return startWaiter.promise;
+    startPromise = doStart().finally(() => { startPromise = null; });
+    return startPromise;
+  }
 
+  async function doStart() {
     if (!isSupported()) {
-      const err = makeError('speech-no-soportado',
+      throw makeError('speech-no-soportado',
         'Este navegador no soporta reconocimiento de voz. Usá Google Chrome o Microsoft Edge.');
-      return Promise.reject(err);
     }
     if (!isSecure()) {
-      const err = makeError('contexto-inseguro', describeError({ name: 'insecure' }));
-      return Promise.reject(err);
+      throw makeError('contexto-inseguro', describeError({ name: 'insecure' }));
     }
+
+    // Intención de escuchar: si llaman a stop() mientras se comprueba el
+    // modo local, el arranque se aborta y el micrófono no queda encendido.
+    running = true;
+    lastError = '';
+    lastHeard = '';
+    lastHeardAt = 0;
+    firedByResult.clear();
+
+    // Comprobación local y rápida: si el navegador puede reconocer sin
+    // internet, lo usamos (menos latencia). Si no, seguimos igual.
+    await probeOnDevice();
+    if (!running) throw makeError('stopped', 'Reconocimiento detenido.');
 
     const waiter = {};
     waiter.promise = new Promise((resolve, reject) => {
@@ -319,11 +378,6 @@ window.Voice = (function () {
     waiter.timer = setTimeout(() => settleStart(true), START_TIMEOUT_MS);
     startWaiter = waiter;
 
-    running = true;
-    lastError = '';
-    lastHeard = '';
-    lastHeardAt = 0;
-    firedByResult.clear();
     try {
       if (!recognition) createRecognition();
       recognition.start();
