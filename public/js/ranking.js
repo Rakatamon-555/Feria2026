@@ -5,11 +5,7 @@ window.Ranking = (function () {
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-  const GAMES = ['general', 'fruit-slash', 'space-nose', 'animal-crossing'];
-  const ANIMAL_LABEL = {
-    chicken: 'GALLINA', cow: 'VACA', pig: 'CERDO',
-    sheep: 'OVEJA', duck: 'PATO', rabbit: 'CONEJO',
-  };
+  const GAMES = ['general', 'fruit-slash', 'space-nose'];
   let currentTab = 'general';
   let currentPlayerId = null;
 
@@ -49,7 +45,7 @@ window.Ranking = (function () {
       <li class="ranking-row${r.id === currentPlayerId ? ' is-me' : ''}">
         <span class="ranking-pos">${medalLabel(idx + 3)}</span>
         <span class="ranking-name">${escapeHtml(r.nombre)}<small>${escapeHtml(r.curso)}</small></span>
-        <span class="ranking-detail">FRUIT ${fmt(r.fruit)} + SPACE ${fmt(r.space)} + CRUZA ${fmt(r.crossing)}</span>
+        <span class="ranking-detail">FRUIT ${fmt(r.fruit)} + SPACE ${fmt(r.space)}${Number(r.crossing) > 0 ? ` + CRUZA ${fmt(r.crossing)}` : ''}</span>
         <span class="ranking-score">${fmt(r.total)} PTS</span>
       </li>`).join('');
   }
@@ -76,7 +72,7 @@ window.Ranking = (function () {
       <li class="ranking-row${r.id === currentPlayerId ? ' is-me' : ''}">
         <span class="ranking-pos">${medalLabel(idx + 3)}</span>
         <span class="ranking-name">${escapeHtml(r.nombre)}${r.curso ? `<small>${escapeHtml(r.curso)}</small>` : ''}</span>
-        <span class="ranking-detail">${r.animal ? (ANIMAL_LABEL[r.animal] || r.animal) + ' · ' : ''}NIVEL ${r.level} · ${r.partidas} ${r.partidas === 1 ? 'PARTIDA' : 'PARTIDAS'}</span>
+        <span class="ranking-detail">NIVEL ${r.level} · ${r.partidas} ${r.partidas === 1 ? 'PARTIDA' : 'PARTIDAS'}</span>
         <span class="ranking-score">${fmt(r.score)} PTS</span>
       </li>`).join('');
   }
@@ -128,10 +124,6 @@ window.Ranking = (function () {
       set('#rec-space-course', records.spaceNose?.curso || 'Aún sin jugadas');
       set('#rec-space-score', fmt(records.spaceNose?.score || 0));
 
-      set('#rec-ac-name', records.animalCrossing?.nombre || '—');
-      set('#rec-ac-course', records.animalCrossing?.curso || 'Aún sin jugadas');
-      set('#rec-ac-score', fmt(records.animalCrossing?.score || 0));
-
       set('#rec-general-name', records.general?.nombre || '—');
       set('#rec-general-course', records.general?.curso || 'Aún sin jugadas');
       set('#rec-general-total', fmt(records.general?.total || 0));
@@ -146,7 +138,6 @@ window.Ranking = (function () {
 
       set('#card-best-fruit', records.fruitSlash ? `${fmt(records.fruitSlash.score)} PTS · ${records.fruitSlash.nombre}` : 'SIN MARCA');
       set('#card-best-space', records.spaceNose ? `${fmt(records.spaceNose.score)} PTS · ${records.spaceNose.nombre}` : 'SIN MARCA');
-      set('#card-best-ac', records.animalCrossing ? `${fmt(records.animalCrossing.score)} PTS · ${records.animalCrossing.nombre}` : 'SIN MARCA');
     } catch (err) {
       console.error('No se pudieron cargar los récords:', err);
     }

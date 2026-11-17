@@ -18,7 +18,6 @@
   const overlays = {
     'fruit-slash': $('#game-fruit-slash'),
     'space-nose': $('#game-space-nose'),
-    'animal-crossing': $('#game-animal-crossing'),
   };
   const modal = $('#gameover-modal');
   const gateEl = $('#camera-gate');
@@ -105,12 +104,6 @@
     document.body.style.overflow = 'hidden';
     if (window.AudioSys) AudioSys.sfx.coin(); // INSERT COIN
 
-    if (game === 'animal-crossing') {
-      // El tercer juego se controla con la VOZ: pide micrófono, no cámara
-      AnimalCrossing.onGameOver(handleGameOver);
-      AnimalCrossing.open();
-      return;
-    }
     promptGate(game);
   }
 
@@ -164,7 +157,6 @@
     if (!currentGame) return;
     if (currentGame === 'fruit-slash') FruitSlash.stop();
     else if (currentGame === 'space-nose') SpaceNose.stop();
-    else if (currentGame === 'animal-crossing') AnimalCrossing.stop();
     // La cámara se APAGA al salir del juego (nunca se graba ni guarda nada)
     if (window.CameraSys) CameraSys.stop();
     overlays[currentGame].classList.add('hidden');
@@ -178,10 +170,9 @@
   async function handleGameOver(stats) {
     // La cámara se APAGA al terminar la partida (no se graba ni guarda nada)
     if (window.CameraSys) CameraSys.stop();
-    if (window.Voice && stats.game === 'animal-crossing') Voice.stop();
 
     const isFruit = stats.game === 'fruit-slash';
-    $('#gameover-game').textContent = stats.game === 'animal-crossing' ? 'ANIMAL CROSSING' : (isFruit ? 'FRUIT SLASH' : 'SPACE NOSE');
+    $('#gameover-game').textContent = isFruit ? 'FRUIT SLASH' : 'SPACE NOSE';
     $('#gameover-score').textContent = Number(stats.score).toLocaleString('es-AR');
     $('#gameover-stat2-label').textContent = stats.label2 || (isFruit ? 'FRUTAS' : 'BAJAS');
     $('#gameover-stat2').textContent = stats.stat2 ?? (isFruit ? stats.fruits : stats.kills);
@@ -199,7 +190,6 @@
         game: stats.game,
         score: stats.score,
         level: stats.level,
-        animal: stats.animal || '',
       });
       if (result.isGlobalRecord) {
         recordEl.textContent = '¡NUEVO RÉCORD MUNDIAL!';
@@ -271,7 +261,6 @@
   function gameApi() {
     if (currentGame === 'fruit-slash') return FruitSlash;
     if (currentGame === 'space-nose') return SpaceNose;
-    if (currentGame === 'animal-crossing') return AnimalCrossing;
     return null;
   }
 
@@ -309,7 +298,7 @@
       if (currentGame) startWithCamera(currentGame);
     });
 
-    // Modal de Game Over — OTRA VEZ: re-activa la cámara (o el micrófono) y recalibra
+    // Modal de Game Over — OTRA VEZ: re-activa la cámara y recalibra
     $('#btn-gameover-retry')?.addEventListener('click', () => {
       if (window.AudioSys) AudioSys.sfx.coin();
       const game = currentGame;
@@ -317,10 +306,6 @@
       if (!game) return;
       if (game === 'fruit-slash') { FruitSlash.stop(); promptGate(game, { auto: true }); }
       else if (game === 'space-nose') { SpaceNose.stop(); promptGate(game, { auto: true }); }
-      else if (game === 'animal-crossing') {
-        AnimalCrossing.restart();
-        AnimalCrossing.open();
-      }
     });
     $('#btn-gameover-menu')?.addEventListener('click', () => {
       if (window.AudioSys) AudioSys.sfx.button();
@@ -350,8 +335,7 @@
 
     const fruitOk = FruitSlash.init();
     const spaceOk = SpaceNose.init();
-    const acOk = AnimalCrossing.init();
-    if (!fruitOk || !spaceOk || !acOk) console.error('No se pudieron inicializar los juegos (canvas faltante).');
+    if (!fruitOk || !spaceOk) console.error('No se pudieron inicializar los juegos (canvas faltante).');
 
     // Desbloquear audio en el primer gesto (política de autoplay)
     const unlock = () => { if (window.AudioSys) AudioSys.unlock(); };

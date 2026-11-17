@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=29" />
+  <link rel="stylesheet" href="css/style.css?v=30" />
 </head>
 <body>
 
@@ -158,7 +158,7 @@
       <!-- ── JUEGOS ── -->
       <section class="games" id="juegos" aria-label="Elegí tu juego">
         <h2 class="section-title"><span class="section-title-deco">◄</span> ELEGÍ TU JUEGO <span class="section-title-deco">►</span></h2>
-        <p class="camera-notice">FRUIT SLASH Y SPACE NOSE SE CONTROLAN CON LA CÁMARA WEB · ANIMAL CROSSING SE CONTROLA CON EL MICRÓFONO · PERMITO + CALIBRACIÓN OBLIGATORIA</p>
+        <p class="camera-notice">FRUIT SLASH Y SPACE NOSE SE CONTROLAN CON LA CÁMARA WEB · PERMITO + CALIBRACIÓN OBLIGATORIA</p>
 
         <div class="game-cards">
           <!-- FRUIT SLASH -->
@@ -227,47 +227,6 @@
             </div>
           </article>
 
-          <!-- ANIMAL CROSSING -->
-          <article class="game-card game-card-ac">
-            <div class="card-screen" aria-hidden="true">
-              <svg viewBox="0 0 200 120" class="pixel-svg" shape-rendering="crispEdges">
-                <rect width="200" height="120" fill="#7fd7ff"/>
-                <rect x="10" y="14" width="34" height="10" fill="#ffffff"/><rect x="20" y="8" width="16" height="8" fill="#ffffff"/>
-                <rect x="0" y="40" width="200" height="34" fill="#3a3a44"/>
-                <rect x="0" y="72" width="200" height="10" fill="#349a31"/>
-                <rect x="10" y="54" width="26" height="4" fill="#ffe600"/><rect x="54" y="54" width="26" height="4" fill="#ffe600"/><rect x="98" y="54" width="26" height="4" fill="#ffe600"/><rect x="142" y="54" width="26" height="4" fill="#ffe600"/>
-                <!-- auto -->
-                <g class="car-move">
-                  <rect x="118" y="44" width="44" height="20" fill="#05f1ff"/>
-                  <rect x="124" y="48" width="12" height="8" fill="#cfefff"/>
-                  <rect x="140" y="48" width="12" height="8" fill="#cfefff"/>
-                  <rect x="122" y="62" width="10" height="6" fill="#10101a"/>
-                  <rect x="148" y="62" width="10" height="6" fill="#10101a"/>
-                </g>
-                <!-- gallina -->
-                <g class="ac-hop">
-                  <rect x="28" y="88" width="14" height="16" fill="#f7f4ea"/>
-                  <rect x="30" y="82" width="10" height="8" fill="#f7f4ea"/>
-                  <rect x="31" y="78" width="8" height="4" fill="#ff3131"/>
-                  <rect x="40" y="85" width="6" height="3" fill="#ff9f1c"/>
-                  <rect x="30" y="104" width="4" height="5" fill="#ff9f1c"/>
-                  <rect x="38" y="104" width="4" height="5" fill="#ff9f1c"/>
-                </g>
-                <rect x="0" y="112" width="200" height="8" fill="#2f8f2c"/>
-              </svg>
-            </div>
-            <div class="card-body">
-              <h3 class="card-title">ANIMAL CROSSING</h3>
-              <p class="card-tagline">¡CRUZA LA AUTOPISTA! Decí «AVANZA» y la gallina da un paso. Repetí la palabra para cruzar más rápido.</p>
-              <ul class="card-meta">
-                <li><span>MODO</span>Autopista infinita</li>
-                <li><span>CONTROLES</span>Tu voz: decí «AVANZA»</li>
-                <li><span>PELIGRO</span>Los vehículos no frenan</li>
-              </ul>
-              <div class="card-best">MEJOR MARCA: <strong id="card-best-ac">—</strong></div>
-              <button class="btn btn-insert btn-ac" type="button" data-play="animal-crossing">JUGAR</button>
-            </div>
-          </article>
         </div>
       </section>
 
@@ -289,7 +248,6 @@
           <button class="ranking-tab is-active" role="tab" aria-selected="true" data-tab="general" type="button">GENERAL</button>
           <button class="ranking-tab" role="tab" aria-selected="false" data-tab="fruit-slash" type="button">FRUIT SLASH</button>
           <button class="ranking-tab" role="tab" aria-selected="false" data-tab="space-nose" type="button">SPACE NOSE</button>
-          <button class="ranking-tab" role="tab" aria-selected="false" data-tab="animal-crossing" type="button">ANIMAL CROSSING</button>
         </div>
 
         <div id="ranking-podium" class="podium" aria-label="Primeros puestos"></div>
@@ -334,13 +292,6 @@
             <p class="record-score"><span id="rec-active-count">0</span><small> PARTIDAS</small></p>
           </article>
 
-          <article class="record-card record-ac">
-            <svg class="record-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>
-            <p class="record-label">MEJOR CRUCERO</p>
-            <p class="record-name" id="rec-ac-name">—</p>
-            <p class="record-course" id="rec-ac-course">—</p>
-            <p class="record-score"><span id="rec-ac-score">0</span><small> PTS</small></p>
-          </article>
         </div>
       </section>
     </main>
@@ -415,85 +366,6 @@
     </div>
   </div>
 
-  <!-- ══════════════════ OVERLAY: ANIMAL CROSSING ══════════════════ -->
-  <div id="game-animal-crossing" class="game-overlay hidden" role="dialog" aria-modal="true" aria-label="Animal Crossing">
-    <div class="game-shell">
-      <div class="game-topbar">
-        <span class="game-topbar-title game-topbar-ac">ANIMAL CROSSING</span>
-        <div class="game-topbar-actions">
-          <button class="icon-btn btn-pause" type="button" aria-label="Pausar">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
-          </button>
-          <button class="icon-btn btn-quit" type="button" aria-label="Salir al menú">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 12 12l-6.3-6.3 1.4-1.4L13.4 10.6 18.3 5.7zM5 5h6v2H7v10h4v2H5z" transform="translate(0.5 0)"/></svg>
-          </button>
-        </div>
-      </div>
-      <div class="game-stage" id="ac-stage">
-        <canvas id="ac-canvas" width="900" height="620"></canvas>
-        <div class="hud hud-ac">
-          <div class="hud-item"><span class="hud-label">PUNTOS</span><span class="hud-value" id="ac-hud-score">0</span></div>
-          <div class="hud-item"><span class="hud-label">CONTROL</span><span class="hud-value" id="ac-hud-animal">AVANZA</span></div>
-          <div class="hud-item">
-            <span class="hud-label">MICRÓFONO</span>
-            <span class="hud-value" id="ac-hud-mic">APAGADO</span>
-            <span class="ac-meter"><span class="ac-meter-bar" id="ac-mic-bar"></span></span>
-          </div>
-          <div class="hud-item"><span class="hud-label">RECONOCIDO</span><span class="hud-value hud-sound" id="ac-hud-sound">—</span></div>
-        </div>
-        <div class="ac-voice-badge is-off" id="ac-voice-badge" aria-live="polite">
-          <span class="ac-voice-dot" aria-hidden="true"></span>
-          <span id="ac-voice-badge-text">MICRÓFONO APAGADO</span>
-        </div>
-        <div class="stage-banner hidden" id="ac-banner"></div>
-        <div class="pause-veil hidden" id="ac-pause">
-          <p class="pause-title">PAUSA</p>
-          <button class="btn btn-primary btn-resume" type="button">REANUDAR</button>
-          <button class="btn btn-ghost btn-quit-2" type="button">SALIR AL MENÚ</button>
-        </div>
-
-        <!-- Pantalla de inicio / configuración -->
-        <div class="ac-setup" id="ac-setup">
-          <div class="ac-setup-panel">
-            <p class="ac-kicker">FERIA DE INFORMÁTICA 2026</p>
-            <h2 class="ac-title">ANIMAL CROSSING</h2>
-            <p class="ac-sub">¡CRUZA LA AUTOPISTA!</p>
-            <p class="ac-desc">Decí <strong>AVANZA</strong> y la gallina da un paso. Cada palabra = un casillero. Cuidado con los vehículos.</p>
-
-            <label class="ac-field">
-              <span>NOMBRE DEL JUGADOR</span>
-              <input id="ac-name" type="text" maxlength="60" placeholder="Tu nombre completo" />
-            </label>
-
-            <div class="ac-voice-card">
-              <canvas class="ac-hero-art" id="ac-hero" width="64" height="64" aria-hidden="true"></canvas>
-              <p class="ac-voice-word">DECÍ <strong>AVANZA</strong></p>
-              <p class="ac-voice-tip">Un «avanza» = un paso. Repetí «avanza, avanza» para avanzar dos casilleros.</p>
-              <div class="ac-listen-row is-off" id="ac-listen-row">
-                <span class="ac-listen-dot" aria-hidden="true"></span>
-                <span id="ac-listen-text">MICRÓFONO APAGADO</span>
-              </div>
-              <p class="ac-heard" id="ac-heard">Escuché: —</p>
-            </div>
-
-            <div class="ac-mic-row">
-              <button id="ac-mic-btn" class="btn btn-primary" type="button">ACTIVAR MICRÓFONO</button>
-            </div>
-            <p class="ac-hint" id="ac-mic-hint"></p>
-            <p class="ac-detect" id="ac-detect" aria-live="polite"></p>
-
-            <button id="ac-play-btn" class="btn btn-primary btn-huge" type="button">JUGAR</button>
-
-            <div class="ac-board-wrap">
-              <p class="ac-label">MEJORES PUNTUACIONES</p>
-              <ol class="ac-board" id="ac-board"></ol>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- ══════════ MODAL: CONTROL POR CÁMARA (antes de cada juego) ══════════ -->
   <div id="camera-gate" class="modal hidden" role="dialog" aria-modal="true" aria-label="Activar cámara">
     <div class="modal-panel gate-panel">
@@ -523,15 +395,13 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/starfield.js?v=29"></script>
-  <script src="js/audio.js?v=29"></script>
-  <script src="js/api.js?v=29"></script>
-  <script src="js/ranking.js?v=29"></script>
-  <script src="js/camera.js?v=29"></script>
-  <script src="js/voice.js?v=29"></script>
-  <script src="js/fruit-slash.js?v=29"></script>
-  <script src="js/space-nose.js?v=29"></script>
-  <script src="js/animal-crossing.js?v=29"></script>
-  <script src="js/app.js?v=29"></script>
+  <script src="js/starfield.js?v=30"></script>
+  <script src="js/audio.js?v=30"></script>
+  <script src="js/api.js?v=30"></script>
+  <script src="js/ranking.js?v=30"></script>
+  <script src="js/camera.js?v=30"></script>
+  <script src="js/fruit-slash.js?v=30"></script>
+  <script src="js/space-nose.js?v=30"></script>
+  <script src="js/app.js?v=30"></script>
 </body>
 </html>
