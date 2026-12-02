@@ -1,0 +1,59 @@
+name: Verificación
+
+# Valida en cada push lo que no se puede comprobar en Windows:
+# sintaxis, configuración de Compose y que la imagen realmente arranque.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Sintaxis de JavaScript
+        run: |
+          set -e
+          for f in server.js scripts/*.js public/js/*.js; do
+            node --check "$f"
+            echo "ok  $f"
+          done
+
+      - name: Validar compose.yaml
+        env:
+          SITE_ADDRESS: ejemplo.duckdns.org
+        run: docker compose config --quiet
+
+      - name: Construir la imagen
+        run: docker build -t pixel-arcade:ci .
+
+      - name: Arrancar y comprobar /api/health
+        run: |
+          set -e
+          docker run -d --name pixel-arcade-ci -p 3000:3000 pixel-arcade:ci
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:3000/api/health >/tmp/health.json 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          cat /tmp/health.json
+          grep -q '"ok":true' /tmp/health.json
+          test "$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/)" = "200"
+          test "$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/models/hand_landmarker.task)" = "200"
+          echo "App OK"
+
+      - name: Logs si falla
+        if: failure()
+        run: docker logs pixel-arcade-ci || true
+
+      - name: Limpiar
+        if: always()
+        run: docker rm -f pixel-arcade-ci || true
