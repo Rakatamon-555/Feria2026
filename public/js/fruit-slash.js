@@ -250,6 +250,7 @@ window.FruitSlash = (function () {
   let lastWholeSecond = GAME_SECONDS;
   let endTimer = null;
   let onGameOver = null;
+  let onLevelUp = null;
 
   // ── Calibración (obligatoria antes de cada partida) ─────────────
   // 7 objetivos en ruta en forma de Z: arriba-izquierda → arriba-derecha →
@@ -508,6 +509,7 @@ window.FruitSlash = (function () {
       score += 100;
       showBanner(`¡NIVEL ${level}!  +100`, '#39ff14');
       if (window.AudioSys) AudioSys.sfx.levelUp();
+      if (typeof onLevelUp === 'function') onLevelUp({ game: 'fruit-slash', level, score });
     }
     updateHud();
   }
@@ -1125,6 +1127,7 @@ window.FruitSlash = (function () {
 
   function start(opts) {
     onGameOver = (opts && opts.onGameOver) || null;
+    onLevelUp = (opts && opts.onLevelUp) || null;
     score = 0; lives = 3; level = 1; timeLeft = GAME_SECONDS;
     fruitsSliced = 0; bestCombo = 0;
     entities = []; halves = []; particles = []; texts = []; rings = []; trail = [];

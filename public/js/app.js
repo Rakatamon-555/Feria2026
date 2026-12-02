@@ -83,6 +83,7 @@
     if (!opts || !opts.silent) {
       toast(`¡BIENVENIDO, ${player.nombre.split(' ')[0].toUpperCase()}! QUE COMIENCE LA FUNCIÓN`);
     }
+    if (window.Mascot) Mascot.welcome(player.nombre);
   }
 
   async function fetchHiScore() {
@@ -138,10 +139,10 @@
       if (window.AudioSys) AudioSys.sfx.coin();
 
       if (game === 'fruit-slash') {
-        FruitSlash.start({ onGameOver: handleGameOver });
+        FruitSlash.start({ onGameOver: handleGameOver, onLevelUp: handleLevelUp });
       } else {
         const hiScore = await fetchHiScore();
-        SpaceNose.start({ onGameOver: handleGameOver, hiScore });
+        SpaceNose.start({ onGameOver: handleGameOver, onLevelUp: handleLevelUp, hiScore });
       }
     } catch (err) {
       if (window.CameraSys) CameraSys.stop();
@@ -164,6 +165,12 @@
     document.body.style.overflow = '';
     Ranking.refresh();
     Ranking.refreshRecords();
+    if (window.Mascot) Mascot.say('menu', 'De vuelta al menú. ¿Otra partida?');
+  }
+
+  // ── Reacción de PIXEL al subir de nivel ─────────────────────────
+  function handleLevelUp(stats) {
+    if (window.Mascot) Mascot.cheer(stats.game, stats.level);
   }
 
   // ── Fin de partida: guardar puntaje y mostrar modal ─────────────
@@ -183,6 +190,7 @@
     recordEl.classList.add('hidden');
 
     modal.classList.remove('hidden');
+    if (window.Mascot) Mascot.say('gameover', 'Estoy guardando tu puntaje…', { typing: false });
 
     try {
       const result = await Api.submitScore({
@@ -195,15 +203,22 @@
         recordEl.textContent = '¡NUEVO RÉCORD MUNDIAL!';
         recordEl.classList.remove('hidden');
         if (window.AudioSys) AudioSys.sfx.levelUp();
+        if (window.Mascot) Mascot.gameOver('record', stats.score);
       } else if (result.isPersonalBest && stats.score > 0) {
         recordEl.textContent = '¡NUEVA MARCA PERSONAL!';
         recordEl.classList.remove('hidden');
         if (window.AudioSys) AudioSys.sfx.combo();
+        if (window.Mascot) Mascot.gameOver('best', stats.score);
+      } else if (stats.score >= 500) {
+        if (window.Mascot) Mascot.gameOver('good', stats.score);
+      } else {
+        if (window.Mascot) Mascot.gameOver('lose', stats.score);
       }
       toast('PUNTAJE GUARDADO EN EL RANKING');
     } catch (err) {
       console.error(err);
       toast(err.message || 'NO SE PUDO GUARDAR EL PUNTAJE', true);
+      if (window.Mascot) Mascot.gameOver('lose', stats.score);
     }
 
     Ranking.refresh();
@@ -326,12 +341,29 @@
     });
   }
 
+  // ── Mascota: consejos rotativos en el menú ──────────────────────
+  function startMascotTips() {
+    if (!window.Mascot) return;
+    setInterval(() => {
+      if (!screens.home || screens.home.classList.contains('hidden')) return;
+      if (currentGame) return;
+      if (!modal.classList.contains('hidden')) return;
+      Mascot.tip();
+    }, 13000);
+  }
+
   // ── Arranque ────────────────────────────────────────────────────
   function init() {
     bindRegisterForm();
     bindSoundButton();
     bindGameControls();
     Ranking.init();
+
+    if (window.Mascot) {
+      Mascot.init();
+      Mascot.greetRegister();
+      startMascotTips();
+    }
 
     const fruitOk = FruitSlash.init();
     const spaceOk = SpaceNose.init();

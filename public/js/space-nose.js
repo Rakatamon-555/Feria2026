@@ -246,6 +246,7 @@ window.SpaceNose = (function () {
   let lastTime = 0;
   let endTimer = null;
   let onGameOver = null;
+  let onLevelUp = null;
   let hintT = 0;
   let fireCooldown = 0;
   let lastShotT = -9;
@@ -607,6 +608,7 @@ window.SpaceNose = (function () {
     level += 1;
     showBanner(`¡OLEADA SUPERADA!  +${bonus}`, '#39ff14');
     if (window.AudioSys) AudioSys.sfx.levelUp();
+    if (typeof onLevelUp === 'function') onLevelUp({ game: 'space-nose', level, score });
     spawnWave();
     updateHud();
   }
@@ -1443,6 +1445,7 @@ window.SpaceNose = (function () {
 
   function start(opts) {
     onGameOver = (opts && opts.onGameOver) || null;
+    onLevelUp = (opts && opts.onLevelUp) || null;
     hiScore = Number(opts && opts.hiScore) || 0;
     score = 0; lives = 3; level = 1; kills = 0;
     playerX = W / 2; playerY = H * 0.68;

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=30" />
+  <link rel="stylesheet" href="css/style.css?v=41" />
 </head>
 <body>
 
@@ -30,6 +30,8 @@
         <p class="register-kicker">FERIA DE INFORMÁTICA 2026</p>
         <h1 class="register-title">PIXEL<br />ARCADE</h1>
         <p class="register-sub">INSERT COIN · REGISTRÁ TU JUGADOR</p>
+
+        <div class="px-greeter" data-pixel-mascot="register"></div>
 
         <form id="register-form" class="register-form" autocomplete="off" novalidate>
           <label class="field">
@@ -56,6 +58,9 @@
 
   <!-- ══════════════════ PANTALLA: HOME / MÁQUINA ARCADE ══════════════════ -->
   <section id="screen-home" class="screen screen-home hidden" aria-label="PIXEL ARCADE — inicio">
+
+    <!-- Fondo: sala arcade -->
+    <div class="home-bg" aria-hidden="true"></div>
 
     <!-- Barra superior -->
     <header class="topbar">
@@ -92,12 +97,10 @@
       <!-- ── HERO ── -->
       <section class="hero" id="inicio">
         <div class="hero-copy">
-          <p class="hero-kicker"><span class="blink-dot"></span>MÁQUINA RECREATIVA · 1984–1999</p>
           <h2 class="hero-title" aria-label="PIXEL ARCADE">
             <span class="hero-line hero-line-1">PIXEL</span>
             <span class="hero-line hero-line-2">ARCADE</span>
           </h2>
-          <p class="hero-tagline">Dos juegos originales, puntajes infinitos y una sola pantalla: <strong>la gloria del salón arcade</strong>. Registrá tu nombre, meté la moneda y convertite en la leyenda de la feria.</p>
           <div class="hero-cta">
             <a href="#juegos" class="btn btn-primary">JUGAR AHORA</a>
             <a href="#ranking" class="btn btn-ghost">VER RANKING</a>
@@ -158,7 +161,9 @@
       <!-- ── JUEGOS ── -->
       <section class="games" id="juegos" aria-label="Elegí tu juego">
         <h2 class="section-title"><span class="section-title-deco">◄</span> ELEGÍ TU JUEGO <span class="section-title-deco">►</span></h2>
-        <p class="camera-notice">FRUIT SLASH Y SPACE NOSE SE CONTROLAN CON LA CÁMARA WEB · PERMITO + CALIBRACIÓN OBLIGATORIA</p>
+        <p class="camera-notice">FRUIT SLASH Y SPACE NOSE SE CONTROLAN CON LA CÁMARA WEB · PERMISO + CALIBRACIÓN OBLIGATORIA</p>
+
+        <div class="px-menu" data-pixel-mascot="menu"></div>
 
         <div class="game-cards">
           <!-- FRUIT SLASH -->
@@ -226,6 +231,7 @@
               <button class="btn btn-insert btn-space" type="button" data-play="space-nose">JUGAR</button>
             </div>
           </article>
+
 
         </div>
       </section>
@@ -325,6 +331,7 @@
           <div class="hud-item"><span class="hud-label">VIDAS</span><span class="hud-value hud-lives" id="fruit-hud-lives"></span></div>
         </div>
         <div class="stage-banner hidden" id="fruit-banner"></div>
+        <div class="px-cheer" data-pixel-mascot="cheer-fruit-slash" data-px-mode="cheer"></div>
         <div class="pause-veil hidden" id="fruit-pause">
           <p class="pause-title">PAUSA</p>
           <button class="btn btn-primary btn-resume" type="button">REANUDAR</button>
@@ -357,6 +364,7 @@
           <div class="hud-item"><span class="hud-label">VIDAS</span><span class="hud-value hud-lives" id="space-hud-lives"></span></div>
         </div>
         <div class="stage-banner hidden" id="space-banner"></div>
+        <div class="px-cheer" data-pixel-mascot="cheer-space-nose" data-px-mode="cheer"></div>
         <div class="pause-veil hidden" id="space-pause">
           <p class="pause-title">PAUSA</p>
           <button class="btn btn-primary btn-resume" type="button">REANUDAR</button>
@@ -379,6 +387,7 @@
     <div class="modal-panel">
       <p class="modal-kicker" id="gameover-game">FRUIT SLASH</p>
       <h3 class="modal-title">GAME OVER</h3>
+      <div class="px-gameover" data-pixel-mascot="gameover"></div>
       <p class="modal-record hidden" id="gameover-record">¡NUEVO RÉCORD MUNDIAL!</p>
       <dl class="modal-stats">
         <div><dt>PUNTAJE</dt><dd id="gameover-score">0</dd></div>
@@ -395,13 +404,14 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/starfield.js?v=30"></script>
-  <script src="js/audio.js?v=30"></script>
-  <script src="js/api.js?v=30"></script>
-  <script src="js/ranking.js?v=30"></script>
-  <script src="js/camera.js?v=30"></script>
-  <script src="js/fruit-slash.js?v=30"></script>
-  <script src="js/space-nose.js?v=30"></script>
-  <script src="js/app.js?v=30"></script>
+  <script src="js/starfield.js?v=41"></script>
+  <script src="js/audio.js?v=41"></script>
+  <script src="js/api.js?v=41"></script>
+  <script src="js/ranking.js?v=41"></script>
+  <script src="js/camera.js?v=41"></script>
+  <script src="js/fruit-slash.js?v=41"></script>
+  <script src="js/space-nose.js?v=41"></script>
+  <script src="js/mascot.js?v=41"></script>
+  <script src="js/app.js?v=41"></script>
 </body>
 </html>

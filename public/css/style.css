@@ -79,6 +79,29 @@ body {
 
 .screen { position: relative; z-index: 1; }
 
+/* ── Fondo de la home: sala arcade ── */
+.screen-home { isolation: isolate; }
+.home-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("../assets/bg/arcade-room.png") center center / cover no-repeat;
+  image-rendering: pixelated;
+}
+.home-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(5, 5, 26, 0.62) 0%, rgba(5, 5, 26, 0.72) 45%, rgba(5, 5, 26, 0.84) 100%),
+    radial-gradient(120% 90% at 50% 0%, rgba(181, 55, 245, 0.18), transparent 60%);
+}
+
+@media (max-width: 700px) {
+  .home-bg { background-position: center top; }
+}
+
 /* ═══════════ BOTONES ═══════════ */
 .btn {
   --btn-bg: var(--panel-3);
@@ -777,8 +800,9 @@ body {
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgba(3, 3, 14, 0.92);
-  backdrop-filter: blur(3px);
+  background:
+    linear-gradient(180deg, rgba(3, 3, 14, 0.55) 0%, rgba(3, 3, 14, 0.68) 55%, rgba(3, 3, 14, 0.8) 100%),
+    url("../assets/bg/arcade-room.png") center center / cover no-repeat;
   display: flex;
   align-items: stretch;
   justify-content: center;
@@ -1081,6 +1105,235 @@ body {
 
 @media (max-width: 560px) {
   .cam-preview { width: 118px; bottom: 6px; right: 6px; }
+}
+
+/* ═══════════ PIXI, LA MASCOTA VIRTUAL ═══════════ */
+.px-host { display: block; }
+
+.px-companion {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 18px);
+  min-width: 0;
+}
+
+.px-mascot {
+  flex: 0 0 auto;
+  position: relative;
+  width: 76px;
+  height: 76px;
+  filter: drop-shadow(0 0 14px rgba(5, 241, 255, 0.3));
+}
+.px-float, .px-bob { width: 100%; height: 100%; }
+.px-float { animation: pxFloat 3.4s ease-in-out infinite; }
+.px-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+@keyframes pxFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+
+/* Halo y sombra que respiran con la flotación */
+.px-glow { transform-box: fill-box; transform-origin: center; animation: pxGlow 3.4s ease-in-out infinite; }
+.px-shadow { transform-box: fill-box; transform-origin: center; animation: pxShadow 3.4s ease-in-out infinite; }
+@keyframes pxGlow {
+  0%, 100% { opacity: 0.3; transform: scaleX(1); }
+  50%      { opacity: 0.16; transform: scaleX(0.86); }
+}
+@keyframes pxShadow {
+  0%, 100% { opacity: 0.55; transform: scaleX(1); }
+  50%      { opacity: 0.28; transform: scaleX(0.78); }
+}
+
+/* Parpadeo de ojos */
+.px-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 3px rgba(5, 241, 255, 0.85));
+  animation: pxBlink 4.6s steps(1) infinite;
+}
+@keyframes pxBlink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  93%, 96%      { transform: scaleY(0.08); }
+}
+
+/* Estrella de la antena */
+.px-star { transform-box: fill-box; transform-origin: center; animation: pxStar 2.4s steps(2) infinite; }
+@keyframes pxStar {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.78); }
+}
+
+/* Brazos: el derecho saluda */
+.px-arm { transform-box: fill-box; }
+.px-arm-l { transform-origin: 100% 0%; }
+.px-arm-r { transform-origin: 0% 0%; }
+.px-mascot.is-waving .px-arm-r { animation: pxWave 0.42s steps(2) 4; }
+@keyframes pxWave {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(-34deg); }
+}
+
+/* Saltos y festejo */
+.px-mascot.is-jump .px-bob { animation: pxJump 0.62s steps(4) 1; }
+@keyframes pxJump {
+  0%, 100% { transform: translateY(0); }
+  28%      { transform: translateY(-15px); }
+  52%      { transform: translateY(0); }
+  74%      { transform: translateY(-7px); }
+}
+.px-mascot.is-celebrate .px-bob { animation: pxCelebrate 0.8s steps(3) 2; }
+@keyframes pxCelebrate {
+  0%   { transform: translateY(0) rotate(0deg); }
+  25%  { transform: translateY(-13px) rotate(-7deg); }
+  50%  { transform: translateY(0) rotate(0deg); }
+  75%  { transform: translateY(-13px) rotate(7deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+.px-mascot.is-sad .px-bob { animation: pxSad 1.6s steps(2) 1; }
+.px-mascot.is-sad .px-eyes { animation: none; transform: scaleY(0.45) translateY(2px); }
+@keyframes pxSad {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  30%      { transform: translateY(4px) rotate(-4deg); }
+  60%      { transform: translateY(4px) rotate(4deg); }
+}
+
+/* Destellos al celebrar */
+.px-sparkles { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.px-mascot.is-celebrate .px-sparkles { animation: pxSparkle 0.7s steps(2) 2; }
+@keyframes pxSparkle {
+  0%, 100% { opacity: 0; transform: scale(0.6); }
+  50%      { opacity: 1; transform: scale(1); }
+}
+
+/* Globo de diálogo */
+.px-bubble {
+  position: relative;
+  min-width: 0;
+  max-width: 58ch;
+  background: rgba(13, 13, 43, 0.94);
+  border: 3px solid var(--cyan);
+  box-shadow: 0 0 0 3px #05051a, 0 0 22px rgba(5, 241, 255, 0.16);
+  padding: 13px 16px 11px;
+  font-size: clamp(0.95rem, 2.2vw, 1.12rem);
+  line-height: 1.3;
+  color: var(--ink);
+  text-align: left;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s steps(3), transform 0.2s steps(3);
+  pointer-events: none;
+}
+.px-bubble.is-on { opacity: 1; transform: none; }
+.px-bubble::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: calc(50% - 8px);
+  width: 12px;
+  height: 16px;
+  background: var(--cyan);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+.px-bubble::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: calc(50% - 5px);
+  width: 9px;
+  height: 10px;
+  background: rgba(13, 13, 43, 0.98);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+.px-name {
+  position: absolute;
+  top: -12px;
+  left: 10px;
+  background: var(--cyan);
+  color: #002b33;
+  font-family: var(--font-pixel);
+  font-size: 0.38rem;
+  letter-spacing: 0.14em;
+  padding: 3px 6px 2px;
+  box-shadow: 2px 2px 0 #000;
+}
+.px-caret {
+  display: inline-block;
+  margin-left: 3px;
+  color: var(--cyan);
+  animation: blink 1s steps(2) infinite;
+}
+
+/* Registro: Pixi recibe al jugador */
+.px-greeter { margin: 0 0 clamp(12px, 2.4vw, 18px); }
+.px-greeter .px-companion { justify-content: center; }
+.px-greeter .px-mascot { width: clamp(54px, 9vw, 74px); height: clamp(54px, 9vw, 74px); }
+
+/* Menú principal: junto a los dos juegos */
+.px-menu {
+  max-width: 720px;
+  margin: 0 auto clamp(20px, 3.4vw, 34px);
+}
+.px-menu .px-companion {
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 1.6vw, 14px);
+}
+.px-menu .px-mascot { width: clamp(62px, 9vw, 90px); height: clamp(62px, 9vw, 90px); }
+.px-menu .px-bubble { max-width: min(100%, 56ch); text-align: center; }
+.px-menu .px-bubble::before {
+  left: calc(50% - 8px);
+  top: -13px;
+  width: 16px;
+  height: 12px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.px-menu .px-bubble::after {
+  left: calc(50% - 5px);
+  top: -7px;
+  width: 10px;
+  height: 9px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+/* Game over: reacción de la mascota */
+.px-gameover { margin: 8px 0 6px; }
+.px-gameover .px-companion { justify-content: center; gap: 14px; }
+.px-gameover .px-mascot { width: 64px; height: 64px; }
+.px-gameover .px-bubble { max-width: 36ch; font-size: 1rem; padding: 11px 13px 9px; }
+
+/* Reacción breve dentro de la partida (no tapa el HUD) */
+.px-mode-cheer {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 4;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: min(82%, 430px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: opacity 0.18s steps(2), transform 0.18s steps(2);
+  pointer-events: none;
+}
+.px-mode-cheer.is-visible { opacity: 1; visibility: visible; transform: none; }
+.px-mode-cheer .px-mascot { width: 54px; height: 54px; }
+.px-mode-cheer .px-bubble { padding: 8px 11px 7px; font-size: 0.92rem; border-width: 2px; }
+.px-mode-cheer .px-name { font-size: 0.3rem; padding: 2px 5px; top: -10px; }
+
+@media (max-width: 560px) {
+  .px-companion { gap: 8px; }
+  .px-bubble { font-size: 0.9rem; padding: 10px 11px 9px; }
+  .px-name { font-size: 0.3rem; }
+  .px-greeter .px-mascot { width: 48px; height: 48px; }
+  .px-menu .px-mascot { width: 58px; height: 58px; }
+  .px-menu .px-bubble { max-width: 100%; }
+  .px-gameover .px-mascot { width: 48px; height: 48px; }
+  .px-gameover .px-bubble { font-size: 0.86rem; }
+  .px-mode-cheer { left: 6px; bottom: 6px; }
+  .px-mode-cheer .px-mascot { width: 42px; height: 42px; }
+  .px-mode-cheer .px-bubble { font-size: 0.8rem; }
 }
 
 /* ═══════════ MOVIMIENTO REDUCIDO ═══════════ */
