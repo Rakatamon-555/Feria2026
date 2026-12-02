@@ -1,0 +1,12 @@
+node_modules/
+data/
+.git/
+.gitignore
+*.log
+__MACOSX/
+
+# Documentación que no hace falta dentro del contenedor
+README.md
+DEPLOY.md
+AGENTS.md
+INFORME-TECNICO.md

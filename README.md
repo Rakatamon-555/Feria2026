@@ -2,8 +2,9 @@
 
 Máquina recreativa retro (años 80/90) hecha para la **Feria de Informática**.
 Los estudiantes se registran, juegan dos títulos originales **controlados con la
-cámara web** y compiten en un **ranking general compartido** entre todos
-los dispositivos de la red.
+cámara web**, compiten en un **ranking general compartido** entre todos
+los dispositivos de la red y están acompañados por **Pixi**, la mascota pixel
+art que saluda, da consejos y festeja los récords.
 
 Estética: pixel art · neón · CRT · tipografía *Press Start 2P* · sonido 8 bits.
 
@@ -19,10 +20,16 @@ de mouse o teclado: la consigna del proyecto exige control real por cámara, con
 permiso explícito, vista previa, calibración obligatoria antes de cada partida,
 y sin almacenar ni grabar imágenes ni videos del jugador.
 
+**Pixi** es la mascota del proyecto: un sprite vectorial original (sin imágenes
+externas) que recibe al jugador, rota consejos en el menú, reacciona al subir de
+nivel y comenta el resultado en GAME OVER. Se puede desactivar respetando
+`prefers-reduced-motion`.
+
 ## Requisitos
 
-- **Node.js 18 o superior** (probado con Node 24). Sin dependencias nativas:
-  la base SQLite usa el módulo integrado `node:sqlite`.
+- **Node.js 24** (probado con 24.19). Es obligatorio: la base usa el módulo
+  integrado `node:sqlite` (disponible desde Node 22.5). Sin dependencias
+  nativas ni compilación.
 - **Una webcam** por cabina/puesto de juego.
 - **Contexto seguro para la cámara**: `localhost` o **HTTPS**.
   - En la misma PC donde corre el servidor: `http://localhost:3000` funciona perfecto.
@@ -73,6 +80,29 @@ de certificado: **Avanzado → Continuar**. La cámara funcionará igualmente.
 > **Sin HTTPS ni localhost, el navegador bloquea la cámara** (política de
 > `getUserMedia`). Es una limitación de los navegadores, no del proyecto.
 
+## Publicar en internet (Oracle Cloud Always Free)
+
+El repo incluye todo listo para desplegar con **Docker + Caddy** (HTTPS
+automático con Let's Encrypt) y disco persistente para SQLite:
+
+```bash
+cp .env.example .env    # completá SITE_ADDRESS (ej: pixel-arcade.duckdns.org)
+docker compose up -d --build
+```
+
+- **Costo:** $0 en Oracle Cloud Always Free (VM AMD Micro o Ampere A1).
+- **Persistencia:** la base vive en `./data` (volumen montado), sobrevive
+  reinicios y actualizaciones.
+- **Sin sleep:** no hay arranques en frío en plena feria.
+- **HTTPS:** Caddy emite y renueva el certificado solo.
+- **Respaldos:** `docker compose exec -T app node scripts/backup-db.js`.
+
+La guía paso a paso (crear la VM, abrir puertos, DNS, respaldos, protección
+básica y solución de problemas) está en **[DEPLOY.md](DEPLOY.md)**.
+
+> Si la feria es en el mismo salón, la LAN sigue siendo más confiable: no
+> depende del internet del colegio. La nube sirve para acceso remoto.
+
 ## Cómo funciona el control por cámara
 
 ### Flujo de cada partida (igual para los dos juegos)
@@ -84,10 +114,10 @@ de certificado: **Avanzado → Continuar**. La cámara funcionará igualmente.
    y aparece la **vista previa** en la esquina inferior del juego con los
    puntos de tracking en vivo.
 4. **CALIBRACIÓN OBLIGATORIA** (cada partida):
-   - *Fruit Slash*: tocá los **5 objetivos** con la punta del dedo índice
-     (mantené el contacto medio segundo por objetivo).
-   - *Space Nose*: mirá con la **nariz** los **4 objetivos** en pantalla
-     (aguantá medio segundo en cada uno). El juego mide tu rango real de
+   - *Fruit Slash*: tocá los **7 objetivos** con la punta del dedo índice
+     (mantené el contacto 0,35 s por objetivo).
+   - *Space Nose*: mirá con la **nariz** los **6 objetivos** en pantalla
+     (aguantá 0,40 s en cada uno). El juego mide tu rango real de
      movimiento y mapea la nave a tu comodidad.
 5. Se apaga el modal y arranca la partida. **Al salir o al terminar, la
    cámara se apaga** (se cortan los streams; nada queda encendido).
@@ -107,7 +137,7 @@ de certificado: **Avanzado → Continuar**. La cámara funcionará igualmente.
 - La nave sigue la nariz en **horizontal y vertical** (con suavizado).
 - El cañón **dispara misiles solo** cada ~0.22 segundos; no hay que guiñar
   ni parpadear: jugar es puro pilotaje con la nariz.
-- **Calibración obligatoria**: al mirar los 4 objetivos, la app mide tu rango
+- **Calibración obligatoria**: al mirar los 6 objetivos, la app mide tu rango
   real de movimiento y mapea la nave a tu zona de comodidad.
 - Oleadas infinitas de invasores, búnkeres destructibles, OVNI bonus,
   3 vidas, niveles que aceleran la formación y el clásico compás de invasión
@@ -117,7 +147,7 @@ de certificado: **Avanzado → Continuar**. La cámara funcionará igualmente.
 - **No se graba, almacena ni transmite ningún frame, imagen o video.**
   Los frames del `<video>` se procesan en memoria y se descartan.
 - No hay `MediaRecorder`, ni canvas-captura para disco, ni envío de datos
-  a ningún servidor (los únicos datos que viajan son **nombre, curso y puntaje**).
+  a ningún servidor (los únicos datos que viajan son **nombre y puntaje**).
 - Al salir del juego o en GAME OVER, **la cámara se apaga por completo**
   (`track.stop()` en todos los tracks).
 - Sin cámara o con permiso denegado, el juego **no arranca** (por consigna);
@@ -130,9 +160,9 @@ de certificado: **Avanzado → Continuar**. La cámara funcionará igualmente.
 - **SALÓN DE LA FAMA**: campeón de cada juego, campeón general, jugador más
   activo + totales de la feria.
 - El puntaje se guarda solo al terminar cada partida
-  (`POST /api/scores`), asociado a nombre y curso.
-- Un mismo nombre + curso recupera siempre el mismo jugador
-  (el ranking no se fragmenta si alguien vuelve otro día).
+  (`POST /api/scores`), asociado al nombre del jugador.
+- Un mismo nombre (sin distinguir mayúsculas) recupera siempre el mismo
+  jugador, así el ranking no se fragmenta si alguien vuelve otro día.
 
 ### Exportar resultados (docentes)
 
@@ -146,11 +176,100 @@ apagá el servidor y borrá ese archivo (¡pierde el ranking!).
 Si la base viene de una versión vieja con el juego `space-pixel`, el servidor
 la **migra sola** a `space-nose` al arrancar.
 
+## Especificaciones técnicas
+
+### Stack
+
+| Capa | Tecnología |
+|---|---|
+| Servidor | Node.js 24 + Express 5, sin bundler ni transpilador |
+| Base de datos | SQLite embebido vía `node:sqlite` (`DatabaseSync`, WAL) |
+| Frontend | HTML + CSS + JavaScript vanilla, Canvas 2D y SVG |
+| Visión | MediaPipe Tasks Vision **local** (Hand + Face Landmarker, WASM) |
+| Audio | Web Audio API (música y efectos generados en vivo) |
+| HTTPS opcional | `selfsigned` en desarrollo; Caddy + Let's Encrypt en producción |
+| Contenedores | Docker multi-stage simple + Docker Compose |
+
+### API REST
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `POST` | `/api/players` | Registra o recupera un jugador por nombre (máx. 80 caracteres). |
+| `POST` | `/api/scores` | Guarda una partida y devuelve `isGlobalRecord` e `isPersonalBest`. |
+| `GET` | `/api/ranking?game=` | Top 10 de `general`, `fruit-slash` o `space-nose`. |
+| `GET` | `/api/records` | Campeones por juego y estadísticas globales. |
+| `GET` | `/api/export.csv` | Exporta todas las partidas (para docentes). |
+| `GET` | `/api/health` | Estado del servicio, jugadores y partidas. |
+
+### Esquema de datos
+
+```sql
+players(id INTEGER PK AUTOINCREMENT, nombre TEXT, curso TEXT, created_at TEXT)
+scores(id INTEGER PK AUTOINCREMENT, player_id INTEGER REFERENCES players(id)
+       ON DELETE CASCADE, game TEXT CHECK (...), score INTEGER CHECK (0..10000000),
+       level INTEGER CHECK (1..999), animal TEXT, created_at TEXT)
+```
+
+- `game` acepta `fruit-slash`, `space-nose` y `animal-crossing` (el último se
+  conserva en el backend por compatibilidad histórica, aunque no está en la UI).
+- `animal` acepta `chicken`, `cow`, `sheep`, `duck` (legado).
+- `curso` se conserva como columna opcional legada; el registro actual solo
+  pide nombre.
+
+### Reglas del ranking
+
+- **General:** suma de la mejor marca de cada jugador en cada juego.
+- **Por juego:** mejor puntaje individual.
+- **Récord mundial:** puntaje nuevo estrictamente mayor al máximo histórico del
+  juego y mayor que cero.
+- **Marca personal:** mayor al mejor puntaje previo del mismo jugador.
+
+### Validación y límites
+
+- Nombre: 2–80 caracteres, espacios colapsados; reutiliza el jugador sin
+  distinguir mayúsculas.
+- Puntaje: entero entre 0 y 10 000 000; nivel entre 1 y 999.
+- Escritura de puntajes solo por API; los clientes nunca tocan SQLite.
+- Caché: `no-cache` para código y HTML; 24 h para `.task`, `.wasm` y `.mjs`.
+- Tamaño de assets: ~42 MB de modelos/WASM locales (sin CDN).
+
+### Navegadores
+
+- Chrome/Edge actualizados (mejor soporte de MediaPipe y cámara).
+- La cámara requiere contexto seguro: `localhost` o HTTPS.
+- Sin cámara o sin permiso, el juego no arranca (por consigna) y muestra el
+  motivo con instrucciones.
+
+## Validación antes de publicar
+
+No hay suite de tests ni linter. Checklist mínima:
+
+```bash
+# 1. Sintaxis de todo el JS del servidor y del cliente
+for f in server.js public/js/*.js; do node --check "$f"; done
+
+# 2. Salud y datos
+curl -s http://localhost:3000/api/health
+curl -s http://localhost:3000/api/ranking?game=general
+
+# 3. Referencias locales (modelos, CSS, scripts)
+node -e "const h=require('fs').readFileSync('public/index.html','utf8');console.log((h.match(/\?v=/g)||[]).length,'assets versionados')"
+```
+
+En el navegador: consola sin errores, registro, los dos juegos con permiso +
+calibración, ranking y GAME OVER. Con Docker: `docker compose ps` debe mostrar
+`app` como `healthy` y `caddy` arriba.
+
 ## Estructura
 
 ```
 ├─ server.js              # Express + node:sqlite (API REST, estáticos, HTTPS opcional)
 ├─ package.json
+├─ Dockerfile             # Imagen Node 24 para producción
+├─ compose.yaml           # app + Caddy (HTTPS) + volumen de datos
+├─ Caddyfile              # Proxy inverso y certificado automático
+├─ scripts/backup-db.js   # Respaldo consistente de SQLite
+├─ DEPLOY.md              # Guía de despliegue en Oracle Cloud
 ├─ public/
 │  ├─ index.html          # Pantallas: registro → home → juegos (+ modales cámara/game over)
 │  ├─ css/style.css       # Neón, CRT, scanlines, responsive
@@ -160,12 +279,14 @@ la **migra sola** a `space-nose` al arrancar.
 │  │  ├─ api.js           # Cliente de la API
 │  │  ├─ ranking.js       # Ranking y Salón de la Fama
 │  │  ├─ camera.js        # Cámara: permiso, MediaPipe, vista previa espejada
+│  │  ├─ mascot.js        # Pixi: sprite SVG, consejos y reacciones
 │  │  ├─ fruit-slash.js   # Juego 1 (dedo índice)
 │  │  ├─ space-nose.js    # Juego 2 (nariz + disparo automático)
 │  │  └─ app.js           # Sesión, navegación, flujo cámara → calibración → juego
 │  ├─ models/             # Modelos MediaPipe LOCALES (sin CDN)
 │  │  ├─ hand_landmarker.task
 │  │  └─ face_landmarker.task
+│  ├─ assets/bg/          # Fondo pixel art de la sala arcade
 │  ├─ assets/space-nose/  # Naves del juego 2 (packs locales)
 │  │  ├─ hull-full.png · hull-slight.png · hull-very.png · hull-damaged.png
 │  │  ├─ engine-powering.png    # llama animada del motor
@@ -175,7 +296,7 @@ la **migra sola** a `space-nose` al arrancar.
 │  │  └─ defense/               # edificios que defendés (horno animado, tanque, reactor, refinería)
 │  ├─ assets/fruit-slash/ # Frutas del juego 1 (pack "Fruits Asset", 16x16 estilo 8 bits)
 │  └─ vendor/tasks-vision/# Librería MediaPipe Tasks Vision (local)
-└─ data/pixel-arcade.db   # (se genera sola)
+└─ data/pixel-arcade.db   # (se genera sola; ignorada por git)
 ```
 
 ## Créditos de arte
@@ -199,6 +320,11 @@ la **migra sola** a `space-nose` al arrancar.
   proyecto: cuerpo con 4 poses de vaivén, llama de mecha a 10 cuadros/s y
   brillo aditivo rojo pulsante — todo animado en tiempo real según la
   documentación del pack.
+- **Fondo de la home**: `public/assets/bg/arcade-room.png`, imagen pixel art de
+  la sala arcade incluida en el proyecto (se usa con degradado para mantener
+  el contraste del texto).
+- **Pixi (mascota)**: sprite original dibujado con SVG y animado con CSS, sin
+  assets externos. Saluda, parpadea, salta y festeja según el contexto.
 - Todo el resto de los gráficos se generan con código (canvas/SVG) en este repo.
 
 ## Sonido

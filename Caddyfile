@@ -1,0 +1,19 @@
+# PIXEL ARCADE — proxy HTTPS automático (Let's Encrypt)
+# SITE_ADDRESS se define en .env, por ejemplo:
+#   pixel-arcade.duckdns.org
+#   129.213.45.10.nip.io
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# El servidor Node solo escucha en la red interna de Docker.
+	reverse_proxy app:3000 {
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	header {
+		# Necesario para que la cámara funcione en cualquier dispositivo.
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+}

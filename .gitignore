@@ -2,3 +2,10 @@ node_modules/
 data/
 *.log
 __MACOSX/
+
+# Configuración de despliegue (usar .env.example como plantilla)
+.env
+.env.local
+
+# Imagen fuente duplicada del fondo (la versión final está en public/assets/bg/)
+/*.png

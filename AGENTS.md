@@ -3,7 +3,9 @@
 ## Rápido
 
 - Aplicación vanilla JS + Canvas, sin bundler, tests ni linter. Servidor Express con SQLite en `node:sqlite`.
+- Requiere **Node.js 24** (`node:sqlite`); Docker fija `node:24-bookworm-slim`.
 - Ejecutar: `npm.cmd install`, `npm.cmd start`. Para LAN con cámara: `npm.cmd run start:https`.
+- Despliegue público: `docker compose up -d --build` (Caddy + HTTPS, ver `DEPLOY.md`).
 - En PowerShell usar `npm.cmd` porque `npm.ps1` puede estar bloqueado por la política de ejecución.
 - El servidor escucha en `0.0.0.0`. HTTP en `:3000`; HTTPS autofirmado en `:3443` con `--https`.
 - Las cámaras exigen contexto seguro: `localhost` puede usar HTTP; otros dispositivos necesitan `https://<IP>:3443` y aceptar el certificado.
@@ -17,6 +19,10 @@
 | `public/index.html` | Registro, home, ranking, overlays de juegos y modal de cámara |
 | `public/js/app.js` | Sesión, navegación, modal de permiso, inicio/cierre de juegos y `game over` |
 | `public/js/camera.js` | Único dueño de `getUserMedia`, MediaPipe, vista previa y detención del stream |
+| `public/js/mascot.js` | Pixi: sprite SVG, globos de texto, consejos y reacciones (sin assets externos) |
+| `public/assets/bg/` | Fondo pixel art de la sala arcade (home) |
+| `Dockerfile`, `compose.yaml`, `Caddyfile` | Despliegue con Node 24 + Caddy (HTTPS) y volumen para SQLite |
+| `DEPLOY.md`, `scripts/backup-db.js` | Guía de Oracle Cloud y respaldo consistente de la base |
 | `public/assets/sounds/` | Audios de referencia legados (vaca, oveja, pato); ya no se usan ni se referencian |
 | `public/js/fruit-slash.js` | Juego de dedos; expone `init/start/stop/setPaused/togglePause/isPaused` |
 | `public/js/space-nose.js` | Juego de nariz; expone la misma interfaz que `FruitSlash` |
