@@ -21,6 +21,19 @@ Internet ──HTTPS(443)──► Caddy ──HTTP interno──► Node/Expres
 > La app no tiene login: cualquiera con la URL puede cargar puntajes.
 > Si la vas a dejar pública, agregá la protección básica del final.
 
+## Camino rápido (un solo comando)
+
+Después de crear la VM y abrir los puertos (pasos 1 y 2), el resto —Docker,
+firewall interno, clonado, `.env` y arranque— lo hace el script incluido:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Rakatamon-555/Feria2026/master/scripts/bootstrap-vm.sh -o bootstrap.sh
+bash bootstrap.sh pixel-arcade.duckdns.org
+```
+
+Es idempotente: al volver a ejecutarlo actualiza el código y reconstruye la
+app **sin tocar `data/`**. Los pasos 3 a 6 quedan como referencia manual.
+
 ## 1. Crear la VM
 
 1. Entrá a <https://signup.cloud.oracle.com> y creá la cuenta (pide tarjeta

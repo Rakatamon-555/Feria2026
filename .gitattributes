@@ -1,0 +1,7 @@
+# Normaliza finales de línea al hacer checkout: los scripts y el Caddyfile
+# fallan con CRLF en Linux.
+* text=auto
+*.sh text eol=lf
+Caddyfile text eol=lf
+Dockerfile text eol=lf
+compose.yaml text eol=lf
