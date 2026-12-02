@@ -12,9 +12,9 @@ jobs:
   verificar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
 
@@ -29,7 +29,16 @@ jobs:
       - name: Validar compose.yaml
         env:
           SITE_ADDRESS: ejemplo.duckdns.org
-        run: docker compose config --quiet
+        run: |
+          set -e
+          echo "compose: $(docker compose version --short)"
+          if ! out=$(docker compose config 2>&1); then
+            # Publica el error como anotación legible sin acceso a los logs.
+            msg=$(printf '%s' "$out" | tr -d '\r' | tail -n 20 | sed -e 's/%/%25/g' -e ':a' -e 'N' -e '$!ba' -e 's/\n/%0A/g')
+            echo "::error::Compose inválido:%0A$msg"
+            exit 1
+          fi
+          echo "compose.yaml válido"
 
       - name: Construir la imagen
         run: docker build -t pixel-arcade:ci .
